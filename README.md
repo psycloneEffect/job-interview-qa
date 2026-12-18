@@ -37,7 +37,7 @@ npm run dev
 
 コミット前に Husky が `npm run check`（Prettier・ESLint・型チェック）を実行します。CI も同じチェックと `npm run build`（`wrangler deploy --dry-run`）を実行します。
 
-ローカルでは Turnstile のテスト用キー（常に成功）を使います。
+ローカルでは `.dev.vars` で Turnstile のテスト用キー（常に成功）に上書きします。
 
 ## デプロイ
 
@@ -49,7 +49,7 @@ npx wrangler secret put SESSION_SECRET
 npm run deploy
 ```
 
-本番では `wrangler.jsonc` の `TURNSTILE_SITE_KEY` を、Cloudflare ダッシュボードで発行したサイトキーに置き換えてください。
+`wrangler.jsonc` の `TURNSTILE_SITE_KEY` は本番のサイトキー（公開値）です。シークレットキーは Secret にだけ登録します。
 
 ## 設定値（`vars`）
 

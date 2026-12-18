@@ -14,8 +14,8 @@
     { "binding": "RATE_LIMIT", "id": "REPLACE_WITH_KV_NAMESPACE_ID" },
   ],
   "vars": {
-    // Turnstile のテスト用サイトキー（常に成功）。本番ではダッシュボードで発行したキーに置き換える
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    // Turnstile のサイトキー（公開値）。ローカルでは .dev.vars でテスト用キーに上書きする
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG1QSkXwlmDUcJ4B",
     "MODEL": "claude-opus-5-5",
     "EFFORT": "medium",
     "DAILY_LIMIT": "50",
