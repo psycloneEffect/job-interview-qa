@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "job-interview-qa",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+  },
+  "kv_namespaces": [
+    // `npx wrangler kv namespace create RATE_LIMIT` で作成した ID に置き換える
+    { "binding": "RATE_LIMIT", "id": "REPLACE_WITH_KV_NAMESPACE_ID" },
+  ],
+  "vars": {
+    // Turnstile のテスト用サイトキー（常に成功）。本番ではダッシュボードで発行したキーに置き換える
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "MODEL": "claude-opus-5-5",
+    "EFFORT": "medium",
+    "DAILY_LIMIT": "50",
+    "PER_USER_LIMIT": "3",
+    "PER_CLIENT_LIMIT": "10",
+    "REGISTRATIONS_PER_CLIENT": "3",
+  },
+  "observability": { "enabled": true },
+}

@@ -1,8 +1,8 @@
 {
-  "name": "typescript-ai-template",
-  "version": "1.0.0",
+  "name": "job-interview-qa",
+  "version": "0.1.0",
   "private": true,
-  "description": "A strict TypeScript starter for Node.js and NestJS applications",
+  "description": "求人票から面接の想定問答を作る Web サービス（Cloudflare Workers + Claude API）",
   "type": "module",
   "engines": {
     "node": ">=24",
@@ -10,20 +10,24 @@
   },
   "scripts": {
     "prepare": "husky",
-    "dev": "tsc-watch --project tsconfig.build.json --onSuccess \"node --enable-source-maps dist/index.js\"",
-    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json",
-    "start": "node --enable-source-maps dist/index.js",
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck"
+    "check": "npm run format:check && npm run lint && npm run typecheck",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "vendor": "cp node_modules/marked/lib/marked.esm.js public/vendor/ && cp node_modules/dompurify/dist/purify.es.mjs public/vendor/"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^24.19.2",
+    "dompurify": "^3.5.1",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
@@ -33,9 +37,13 @@
     "eslint-plugin-unicorn": "^79.0.0",
     "globals": "^17.9.0",
     "husky": "^9.1.7",
+    "marked": "^18.4.2",
     "prettier": "^3.9.6",
-    "tsc-watch": "^7.2.1",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.0"
+    "typescript-eslint": "^8.72.0",
+    "wrangler": "^4.176.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0"
   }
 }

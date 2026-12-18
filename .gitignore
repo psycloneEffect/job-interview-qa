@@ -14,3 +14,6 @@ logs/
 .env.*
 !.env.example
 .DS_Store
+
+.wrangler/
+.dev.vars
