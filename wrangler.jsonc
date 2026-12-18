@@ -24,4 +24,5 @@
     "REGISTRATIONS_PER_CLIENT": "3",
   },
   "observability": { "enabled": true },
+　"previews":{}
 }
