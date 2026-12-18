@@ -30,8 +30,6 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 ```sh
 npm install
 cp .dev.vars.example .dev.vars   # ANTHROPIC_API_KEY などを記入
-npx wrangler kv namespace create RATE_LIMIT
-# 出力された id を wrangler.jsonc の kv_namespaces に記入
 npm run dev
 ```
 
@@ -40,6 +38,8 @@ npm run dev
 ローカルでは `.dev.vars` で Turnstile のテスト用キー（常に成功）に上書きします。
 
 ## デプロイ
+
+KV namespace（`RATE_LIMIT`）は `wrangler.jsonc` で id を省略しているため、初回デプロイ時に wrangler が自動で作成します。
 
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY
