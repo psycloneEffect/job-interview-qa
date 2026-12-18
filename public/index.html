@@ -23,7 +23,22 @@
       </div>
 
       <form id="auth" hidden>
-        <h2 id="auth-title">ログイン</h2>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-login" aria-selected="true">
+            ログイン
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-register"
+            aria-selected="false"
+          >
+            会員登録
+          </button>
+        </div>
+        <p id="register-note" class="hint" hidden>
+          ユーザー名とパスワードだけで登録できます。メールアドレスは不要です。
+        </p>
         <label
           >ユーザー名
           <input
@@ -35,6 +50,9 @@
             pattern="[A-Za-z0-9_\-]+"
           />
         </label>
+        <p id="username-hint" class="hint" hidden>
+          半角英数字・_・- の 3〜32 文字（大文字は小文字として扱います）
+        </p>
         <label
           >パスワード（8 文字以上）
           <input
@@ -46,11 +64,19 @@
             maxlength="128"
           />
         </label>
+        <label id="confirm-label" hidden
+          >パスワード（確認）
+          <input
+            name="confirm"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="128"
+          />
+        </label>
+        <div id="turnstile-auth" class="turnstile" hidden></div>
         <p id="auth-error" class="error"></p>
         <button type="submit" id="auth-submit">ログイン</button>
-        <button type="button" id="auth-toggle" class="link">
-          会員登録はこちら
-        </button>
       </form>
 
       <form id="form" hidden>
@@ -119,10 +145,9 @@
           入力内容は生成のためだけに Claude API
           へ送信し、このサービスには保存しません。
         </p>
+        <div id="turnstile-generate" class="turnstile"></div>
         <button type="submit" id="submit">作成する</button>
       </form>
-
-      <div id="turnstile"></div>
 
       <section id="result" hidden>
         <div class="toolbar">

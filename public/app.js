@@ -10,9 +10,15 @@ const downloadBtn = document.getElementById('download');
 const copyBtn = document.getElementById('copy');
 
 const authForm = document.getElementById('auth');
-const authTitle = document.getElementById('auth-title');
 const authSubmit = document.getElementById('auth-submit');
-const authToggle = document.getElementById('auth-toggle');
+const tabLogin = document.getElementById('tab-login');
+const tabRegister = document.getElementById('tab-register');
+const registerOnly = [
+  document.getElementById('register-note'),
+  document.getElementById('username-hint'),
+  document.getElementById('confirm-label'),
+  document.getElementById('turnstile-auth'),
+];
 const authError = document.getElementById('auth-error');
 const account = document.getElementById('account');
 const who = document.getElementById('who');
@@ -24,19 +30,32 @@ const TOOL_LABELS = {
 };
 let markdown = '';
 let dateStr = '';
-let widgetId = null;
 let registerMode = false;
 
-async function initTurnstile() {
-  const res = await fetch('/api/config');
-  const { turnstileSiteKey } = await res.json();
-  const render = () => {
-    widgetId = window.turnstile.render('#turnstile', {
-      sitekey: turnstileSiteKey,
-    });
-  };
-  if (window.turnstile) render();
-  else window.addEventListener('load', render, { once: true });
+// Turnstile は会員登録用と生成用の 2 つのウィジェットを、それぞれのフォームの中に置く
+const widgets = { auth: null, generate: null };
+const sitekeyPromise = fetch('/api/config')
+  .then((res) => res.json())
+  .then((config) => config.turnstileSiteKey);
+const turnstileReady = new Promise((resolve) => {
+  if (document.readyState === 'complete') resolve();
+  else window.addEventListener('load', () => resolve(), { once: true });
+});
+
+async function ensureWidget(name) {
+  const sitekey = await sitekeyPromise;
+  await turnstileReady;
+  if (widgets[name] !== null || !window.turnstile?.render) return;
+  widgets[name] = window.turnstile.render(`#turnstile-${name}`, { sitekey });
+}
+
+const tokenOf = (name) =>
+  widgets[name] === null
+    ? undefined
+    : window.turnstile.getResponse(widgets[name]);
+
+function resetWidget(name) {
+  if (widgets[name] !== null) window.turnstile?.reset(widgets[name]);
 }
 
 function setStatus(text, isError = false) {
@@ -81,6 +100,7 @@ async function refreshAccount() {
   authForm.hidden = loggedIn;
   form.hidden = !loggedIn;
   account.hidden = !loggedIn;
+  if (loggedIn) ensureWidget('generate');
   if (loggedIn)
     who.textContent = `${me.username} さん（本日の残り ${me.remaining} 回）`;
   else result.hidden = true;
@@ -88,20 +108,28 @@ async function refreshAccount() {
 
 function setAuthMode(register) {
   registerMode = register;
-  authTitle.textContent = register ? '会員登録' : 'ログイン';
+  tabLogin.setAttribute('aria-selected', String(!register));
+  tabRegister.setAttribute('aria-selected', String(register));
+  for (const el of registerOnly) el.hidden = !register;
+  authForm.confirm.required = register;
   authSubmit.textContent = register ? '登録してログイン' : 'ログイン';
-  authToggle.textContent = register ? 'ログインはこちら' : '会員登録はこちら';
   authForm.password.autocomplete = register
     ? 'new-password'
     : 'current-password';
   authError.textContent = '';
+  if (register) ensureWidget('auth');
 }
 
-authToggle.addEventListener('click', () => setAuthMode(!registerMode));
+tabLogin.addEventListener('click', () => setAuthMode(false));
+tabRegister.addEventListener('click', () => setAuthMode(true));
 
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   authError.textContent = '';
+  if (registerMode && authForm.password.value !== authForm.confirm.value) {
+    authError.textContent = 'パスワード（確認）が一致しません。';
+    return;
+  }
   authSubmit.disabled = true;
   try {
     const res = await fetch(registerMode ? '/api/register' : '/api/login', {
@@ -110,9 +138,7 @@ authForm.addEventListener('submit', async (e) => {
       body: JSON.stringify({
         username: authForm.username.value,
         password: authForm.password.value,
-        turnstileToken: registerMode
-          ? window.turnstile?.getResponse(widgetId)
-          : undefined,
+        turnstileToken: registerMode ? tokenOf('auth') : undefined,
       }),
     });
     if (!res.ok) {
@@ -120,12 +146,13 @@ authForm.addEventListener('submit', async (e) => {
       throw new Error(err.error ?? `エラーが発生しました（${res.status}）`);
     }
     authForm.reset();
+    setAuthMode(false);
     await refreshAccount();
   } catch (err) {
     authError.textContent = err.message;
   } finally {
     authSubmit.disabled = false;
-    if (registerMode) window.turnstile?.reset(widgetId);
+    if (registerMode) resetWidget('auth');
   }
 });
 
@@ -150,7 +177,7 @@ form.addEventListener('submit', async (e) => {
     stage: fd.get('stage') || undefined,
     questionCount: Number(fd.get('questionCount')) || undefined,
     pdfBase64: pdf && pdf.size > 0 ? await readPdf(pdf) : undefined,
-    turnstileToken: window.turnstile?.getResponse(widgetId),
+    turnstileToken: tokenOf('generate'),
   };
 
   markdown = '';
@@ -219,7 +246,7 @@ form.addEventListener('submit', async (e) => {
     setStatus(err.message, true);
   } finally {
     submit.disabled = false;
-    window.turnstile?.reset(widgetId);
+    resetWidget('generate');
     if (!form.hidden) refreshAccount();
   }
 });
@@ -238,5 +265,4 @@ copyBtn.addEventListener('click', async () => {
   setStatus('クリップボードにコピーしました。');
 });
 
-initTurnstile();
 refreshAccount();
