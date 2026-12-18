@@ -5,7 +5,7 @@
     "moduleDetection": "force",
     "target": "ES2023",
     "lib": ["ES2023"],
-    "types": ["node"],
+    "types": ["@cloudflare/workers-types"],
     "noEmit": true,
     "sourceMap": true,
     "noEmitOnError": true,

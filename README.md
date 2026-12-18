@@ -1,62 +1,77 @@
-# TypeScript AI Template
+# job-interview-qa
 
-A TypeScript template for building projects with AI on a solid foundation.
+求人票（URL・テキスト・PDF）から、面接官の想定質問と応募者の逆質問を Markdown で作成する Web サービスの試作です。
+Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/job-interview-qa/SKILL.md`）を移植しています。
 
-Start with a single `index.ts` and a shared set of strict compiler checks,
-lint rules, and formatting conventions to guide both you and your AI coding assistant.
+## 構成
 
-## Features
+- Cloudflare Workers（Static Assets で `public/` を配信、`/api/*` は Worker が処理）
+- Worker から Claude API（`@anthropic-ai/sdk`）をストリーミングで呼び出し、Server-Sent Events でブラウザへ中継
+- 求人 URL の取得は Claude API の `web_fetch` ツール、会社の公開情報の確認は `web_search` ツール
+- 会員登録制（ユーザー名とパスワード）。会員は KV に保存し、パスワードは PBKDF2-SHA-256 でハッシュ化、セッションは署名付き Cookie（native-biz-english-trainer と同じ方式）
+- ボット対策は Turnstile（会員登録と生成）、利用回数の制限は Workers KV（全体・会員ごと・接続元ごとの日次上限、接続元ごとの会員登録上限）
+- API キーは Worker の secret に置き、ブラウザには渡さない
 
-- **Minimal starting point** — one source file that prints `Hello, World`.
-- **Strict TypeScript** — checks for unsafe access, unused code, and inconsistent types.
-- **Consistent code quality** — ESLint with type checking, import rules, SonarJS, and Unicorn.
-- **Automatic formatting** — Prettier integrated with ESLint.
-- **Development workflow** — compilation, automatic restarts, and source maps.
-- **Node.js and NestJS compatibility** — ESM and decorator metadata configured in advance.
-- **GitHub Actions** — formatting, linting, type checking, and builds on pushes and pull requests.
+| パス                       | 内容                                                                       |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `src/index.ts`             | ルーティングと `/api/generate`                                             |
+| `src/account.ts`           | 会員登録・ログイン・ログイン状態（`/api/register` `/api/login` `/api/me`） |
+| `src/auth.ts`              | 会員の登録・パスワード検証、署名付き Cookie のセッション                   |
+| `src/generate.ts`          | Claude API のストリーミング呼び出しと SSE 中継                             |
+| `src/validate.ts`          | `/api/generate` の入力検証                                                 |
+| `src/prompt.ts`            | スキルを移植したシステムプロンプトとユーザーメッセージ組み立て             |
+| `src/env.ts` `src/http.ts` | 環境変数の型、HTTP の共通処理                                              |
+| `src/ratelimit.ts`         | KV による回数制限、接続元 IP の HMAC 匿名化                                |
+| `src/turnstile.ts`         | Turnstile のサーバー側検証                                                 |
+| `public/`                  | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
 
-## Requirements
-
-- Node.js **24+**
-- npm **11 or later**
-
-## Quick start
-
-Install dependencies and start development:
+## セットアップ
 
 ```sh
-npm ci
+npm install
+cp .dev.vars.example .dev.vars   # ANTHROPIC_API_KEY などを記入
 npm run dev
 ```
 
-The entry point is [`src/index.ts`](src/index.ts):
+コミット前に Husky が `npm run check`（Prettier・ESLint・型チェック）を実行します。CI も同じチェックと `npm run build`（`wrangler deploy --dry-run`）を実行します。
 
-```ts
-console.log('Hello, World');
-```
+ローカルでは `.dev.vars` で Turnstile のテスト用キー（常に成功）に上書きします。
 
-Changes in `src/` are compiled automatically. The application restarts after a successful compilation.
+## デプロイ
 
-Installing dependencies also sets up Husky. Before each commit, Husky runs `npm run check`
-and blocks the commit if formatting, linting, or type checks fail.
-
-To build and run the compiled application:
+KV namespace（`RATE_LIMIT`）は `wrangler.jsonc` で id を省略しているため、初回デプロイ時に wrangler が自動で作成します。
 
 ```sh
-npm run build
-npm start
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put TURNSTILE_SECRET_KEY
+npx wrangler secret put CLIENT_ID_SALT
+npx wrangler secret put SESSION_SECRET
+npm run deploy
 ```
 
-## Commands
+`wrangler.jsonc` の `TURNSTILE_SITE_KEY` は本番のサイトキー（公開値）です。シークレットキーは Secret にだけ登録します。
 
-| Command                | Description                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `npm run dev`          | Watch TypeScript files and restart the application after successful compilation. |
-| `npm run build`        | Remove the previous `dist/` output and compile the application.                  |
-| `npm start`            | Run `dist/index.js` with source maps enabled. Requires a build first.            |
-| `npm run typecheck`    | Check types without emitting JavaScript.                                         |
-| `npm run lint`         | Check code with ESLint without modifying files.                                  |
-| `npm run lint:fix`     | Apply available ESLint fixes.                                                    |
-| `npm run format`       | Format project files with Prettier.                                              |
-| `npm run format:check` | Check formatting without modifying files.                                        |
-| `npm run check`        | Run formatting, linting, and type checks in sequence.                            |
+## 設定値（`vars`）
+
+| 変数                       | 既定値            | 内容                                                    |
+| -------------------------- | ----------------- | ------------------------------------------------------- |
+| `MODEL`                    | `claude-opus-5-5` | 使用モデル                                              |
+| `EFFORT`                   | `medium`          | `output_config.effort`                                  |
+| `DAILY_LIMIT`              | `50`              | サービス全体の 1 日の生成回数上限（JST）                |
+| `PER_USER_LIMIT`           | `3`               | 会員ごとの 1 日の生成回数上限                           |
+| `PER_CLIENT_LIMIT`         | `10`              | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有） |
+| `REGISTRATIONS_PER_CLIENT` | `3`               | 接続元ごとの 1 日の会員登録上限                         |
+
+## 既知の制約
+
+- ログインが必要な求人ページは `web_fetch` で読めません。本文の貼り付けか PDF を使ってください。
+- KV は結果整合のため、同時アクセス時は上限を数件超える可能性があります。厳密な制御が必要になったら Durable Objects へ移します。
+- 生成に失敗した場合も 1 回として数えます。
+- ログイン試行回数の制限、パスワードの変更・再発行、退会の手段はまだありません。
+- PBKDF2 の反復回数は Workers Free プランの CPU 時間（10ms）に合わせて 1 万回です。
+- 入力内容（求人票・経歴メモ）は Claude API に送信するだけで、このサービスには保存しません。
+- 拒否時は server-side fallback（`fallbacks: "default"`）で別モデルに切り替わります。
+
+## 更新手順（vendor）
+
+`public/vendor/` の marked と DOMPurify は `npm run vendor` で `node_modules` からコピーしています。
