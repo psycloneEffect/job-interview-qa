@@ -24,6 +24,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `src/ratelimit.ts`         | KV による回数制限、接続元 IP の HMAC 匿名化                                |
 | `src/turnstile.ts`         | Turnstile のサーバー側検証                                                 |
 | `public/`                  | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
+| `public/export.js`         | 生成結果の Word（.docx）変換（docx ライブラリをボタン押下時に読み込む）    |
 | `public/theme.js`          | ライト／ダークモードの切り替え（`<head>` で同期読み込み）                  |
 
 ## セットアップ
@@ -108,8 +109,9 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 - ログイン試行回数の制限、パスワードの変更・再発行、退会の手段はまだありません。
 - PBKDF2 の反復回数は Workers Free プランの CPU 時間（10ms）に合わせて 1 万回です。
 - 入力内容（求人票・経歴メモ）は Claude API に送信するだけで、このサービスには保存しません。
+- 生成結果は「Word で保存」（.docx をブラウザ内で作成）と「PDF で保存」（ブラウザの印刷機能で PDF に保存）で持ち帰ります。PDF は印刷画面で送信先に「PDF に保存」を選ぶ必要があります。
 - 拒否時は server-side fallback（`fallbacks: "default"`）で別モデルに切り替わります。
 
 ## 更新手順（vendor）
 
-`public/vendor/` の marked と DOMPurify は `npm run vendor` で `node_modules` からコピーしています。
+`public/vendor/` の marked・DOMPurify・docx は `npm run vendor` で `node_modules` からコピーしています。

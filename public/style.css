@@ -686,3 +686,47 @@ footer {
     font-size: 1.4rem;
   }
 }
+
+/* 「PDF で保存」（印刷）では生成結果だけを白地に黒で出す */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --text: #000;
+    --muted: #444;
+    --border: #999;
+    --accent: #1a3fb0;
+    --accent-soft: #eef1fb;
+    --field: #f4f4f4;
+  }
+  html,
+  body {
+    background: #fff;
+    color: #000;
+    max-width: none;
+    padding: 0;
+  }
+  header,
+  footer,
+  #account,
+  #auth,
+  #form,
+  .toolbar {
+    display: none !important;
+  }
+  #result {
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: none;
+  }
+  #output h1,
+  #output h2,
+  #output h3 {
+    break-after: avoid;
+  }
+  #output tr {
+    break-inside: avoid;
+  }
+}
