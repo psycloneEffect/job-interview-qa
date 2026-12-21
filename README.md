@@ -39,10 +39,10 @@ npm run dev
 
 ## デプロイ
 
-KV namespace は 2 つで、どちらも `wrangler.jsonc` で id を省略しているため、初回デプロイ時に wrangler が自動で作成します。
+KV namespace は 2 つで、`wrangler.jsonc` に本番の id を固定しています（どちらも初回デプロイ時に wrangler が自動作成したもの）。
 
-- `RATE_LIMIT`: 利用回数のカウンター（日次、TTL 付き）
-- `USERS`: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）
+- `RATE_LIMIT`（`job-interview-qa-rate-limit`）: 利用回数のカウンター（日次、TTL 付き）
+- `USERS`（`job-interview-qa-users`）: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）
 
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY
