@@ -1,12 +1,14 @@
 import { marked } from '/vendor/marked.esm.js';
 import DOMPurify from '/vendor/purify.es.mjs';
+import { toDocx } from '/export.js';
 
 const form = document.getElementById('form');
 const submit = document.getElementById('submit');
 const result = document.getElementById('result');
 const statusEl = document.getElementById('status');
 const output = document.getElementById('output');
-const downloadBtn = document.getElementById('download');
+const docxBtn = document.getElementById('download-docx');
+const pdfBtn = document.getElementById('download-pdf');
 const copyBtn = document.getElementById('copy');
 
 const authForm = document.getElementById('auth');
@@ -84,10 +86,15 @@ function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
 }
 
-function fileName() {
+/** 保存ファイル名（拡張子なし）。PDF は印刷ダイアログの既定名に使う。 */
+function baseName() {
   const m = markdown.match(/^#\s+(.+?)｜/m);
   const company = (m ? m[1] : '企業名不明').replace(/[\\/:*?"<>|\s]+/g, '_');
-  return `${dateStr}_${company}_想定問答.md`;
+  return `${dateStr}_${company}_想定問答`;
+}
+
+function setExportEnabled(enabled) {
+  for (const btn of [docxBtn, pdfBtn, copyBtn]) btn.disabled = !enabled;
 }
 
 function readPdf(file) {
@@ -211,8 +218,7 @@ form.addEventListener('submit', async (e) => {
   output.innerHTML = '';
   result.hidden = false;
   submit.disabled = true;
-  downloadBtn.disabled = true;
-  copyBtn.disabled = true;
+  setExportEnabled(false);
   setStatus('準備中…');
 
   try {
@@ -267,8 +273,7 @@ form.addEventListener('submit', async (e) => {
     }
     render();
     if (!failed) setStatus('完了しました。');
-    downloadBtn.disabled = markdown === '';
-    copyBtn.disabled = markdown === '';
+    setExportEnabled(markdown !== '');
   } catch (err) {
     setStatus(err.message, true);
   } finally {
@@ -278,17 +283,51 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-downloadBtn.addEventListener('click', () => {
-  const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = fileName();
-  a.click();
-  URL.revokeObjectURL(a.href);
+docxBtn.addEventListener('click', async () => {
+  docxBtn.disabled = true;
+  setStatus('Word ファイルを作成中…');
+  try {
+    const blob = await toDocx(markdown, (md) => marked.lexer(md));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${baseName()}.docx`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setStatus('Word ファイルを保存しました。');
+  } catch (err) {
+    setStatus(`Word ファイルを作成できませんでした（${err.message}）`, true);
+  } finally {
+    docxBtn.disabled = false;
+  }
 });
 
+// PDF はブラウザの印刷機能で保存する（日本語の文字を選択・検索できる PDF になる）
+pdfBtn.addEventListener('click', () => {
+  const title = document.title;
+  document.title = baseName();
+  window.addEventListener('afterprint', () => (document.title = title), {
+    once: true,
+  });
+  setStatus('印刷画面で送信先を「PDF に保存」にしてください。');
+  window.print();
+});
+
+// 書式付き（見出し・太字・表）でコピーし、Word やメールにそのまま貼り付けられるようにする
 copyBtn.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(markdown);
+  const html = output.innerHTML;
+  const text = output.innerText;
+  try {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+      }),
+    ]);
+  } catch {
+    await navigator.clipboard.writeText(text);
+  }
   setStatus('クリップボードにコピーしました。');
 });
 
