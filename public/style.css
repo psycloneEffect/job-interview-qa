@@ -90,7 +90,10 @@ html {
   background-repeat: no-repeat;
 }
 body {
-  font-family: system-ui, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  /* Noto Sans JP は Google Fonts から読む（index.html）。読めないときは OS の日本語フォント */
+  font-family:
+    'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo,
+    system-ui, sans-serif;
   line-height: 1.7;
   margin: 0 auto;
   max-width: 960px;
