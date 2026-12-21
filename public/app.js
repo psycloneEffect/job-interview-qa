@@ -1,7 +1,7 @@
 import { marked } from '/vendor/marked.esm.js';
 import DOMPurify from '/vendor/purify.es.mjs';
 import { toDocx } from '/export.js';
-import { readDocument } from '/extract.js';
+import { MAX_FILES, MAX_TOTAL_BYTES, readDocument } from '/extract.js';
 
 const form = document.getElementById('form');
 const submit = document.getElementById('submit');
@@ -107,49 +107,100 @@ function readPdf(file) {
   });
 }
 
-// 履歴書・職務経歴書は選んだ時点で読み、結果（{ pdfBase64 } / { text } / Error）を覚えておく
-const DOC_LABELS = { resume: '履歴書', cv: '職務経歴書' };
-const docs = { resume: null, cv: null };
+// 応募者の資料（最大 4 件、合計 10MB）。選んだ時点で読み、結果を覚えておく。
+// input の選択は毎回置き換わるので、一覧は自前の配列で持ち、何回かに分けて追加できるようにする。
+const docInput = document.getElementById('documents');
+const docList = document.getElementById('document-list');
+/** @type {{ file: File, result: Promise<object | Error>, note: string, failed: boolean }[]} */
+let docs = [];
 
-for (const input of form.querySelectorAll('input[data-doc]')) {
-  const key = input.dataset.doc;
-  const note = form.querySelector(`[data-note="${key}"]`);
-  input.addEventListener('change', () => {
-    const file = input.files[0];
-    note.classList.remove('error');
-    if (!file) {
-      docs[key] = null;
-      note.textContent = '';
-      return;
-    }
-    note.textContent = '読み込み中…';
-    docs[key] = readDocument(file).then(
-      (doc) => {
-        note.textContent = doc.text
-          ? `読み込みました（${doc.text.length.toLocaleString()} 文字）`
-          : 'PDF をそのまま送ります';
-        return doc;
-      },
-      (err) => {
-        note.textContent = err.message;
-        note.classList.add('error');
-        return err;
-      },
-    );
-  });
+const formatSize = (bytes) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))}KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)}MB`;
+
+const totalBytes = () => docs.reduce((sum, d) => sum + d.file.size, 0);
+
+function renderDocs() {
+  docList.replaceChildren(
+    ...docs.map((doc, i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'file-name';
+      name.textContent = `${doc.file.name}（${formatSize(doc.file.size)}）`;
+      const note = document.createElement('span');
+      note.className = doc.failed ? 'file-note error' : 'file-note';
+      note.textContent = doc.note;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'file-remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `${doc.file.name} を外す`);
+      remove.addEventListener('click', () => {
+        docs.splice(i, 1);
+        renderDocs();
+      });
+      li.append(name, note, remove);
+      return li;
+    }),
+  );
+  docList.hidden = docs.length === 0;
 }
 
-/** 履歴書・職務経歴書を API の項目にする。読めなかったものがあれば Error を投げる。 */
-async function documentFields() {
-  const fields = {};
-  for (const [key, label] of Object.entries(DOC_LABELS)) {
-    const doc = await docs[key];
-    if (!doc) continue;
-    if (doc instanceof Error) throw new Error(`${label}: ${doc.message}`);
-    fields[`${key}Text`] = doc.text;
-    fields[`${key}PdfBase64`] = doc.pdfBase64;
+function addDocument(file) {
+  const doc = { file, note: '読み込み中…', failed: false, result: null };
+  doc.result = readDocument(file).then(
+    (value) => {
+      doc.note = value.text
+        ? `読み込みました（${value.text.length.toLocaleString()} 文字）`
+        : 'PDF をそのまま送ります';
+      renderDocs();
+      return value;
+    },
+    (err) => {
+      doc.note = err.message;
+      doc.failed = true;
+      renderDocs();
+      return err;
+    },
+  );
+  docs.push(doc);
+}
+
+docInput.addEventListener('change', () => {
+  const files = [...docInput.files];
+  docInput.value = '';
+  const messages = [];
+  for (const file of files) {
+    if (docs.length >= MAX_FILES) {
+      messages.push(`添付できるのは ${MAX_FILES} 件までです。`);
+      break;
+    }
+    if (totalBytes() + file.size > MAX_TOTAL_BYTES) {
+      messages.push(
+        `${file.name} を足すと合計 10MB を超えるため、追加しませんでした。`,
+      );
+      continue;
+    }
+    addDocument(file);
   }
-  return fields;
+  renderDocs();
+  if (messages.length > 0) alert(messages.join('\n'));
+});
+
+/** 資料を API の documents にする。読めなかったものがあれば Error を投げる。 */
+async function documentFields() {
+  const documents = [];
+  for (const doc of docs) {
+    const value = await doc.result;
+    if (value instanceof Error) {
+      throw new Error(
+        `${doc.file.name}: ${value.message}（× で外してください）`,
+      );
+    }
+    documents.push({ name: doc.file.name, ...value });
+  }
+  return documents.length > 0 ? { documents } : {};
 }
 
 function parseSse(chunk, onEvent) {
