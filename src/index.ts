@@ -1,5 +1,5 @@
 import { handleLogin, handleMe, handleRegister } from './account.js';
-import { clearCookie, readSession } from './auth.js';
+import { clearCookie, isAdminSession, readSession } from './auth.js';
 import { limitsOf } from './env.js';
 import { generate } from './generate.js';
 import {
@@ -39,13 +39,16 @@ async function handleGenerate(
   }
 
   const today = todayJst();
-  const limit = await consumeGeneration(
-    env.RATE_LIMIT,
-    today,
-    session.u,
-    await clientId(ip, env.CLIENT_ID_SALT),
-    limitsOf(env),
-  );
+  // 管理者は回数無制限（テスト用）。どのカウンタも増やさない
+  const limit = isAdminSession(session, env.ADMIN_ACCOUNT)
+    ? { ok: true as const, remaining: null }
+    : await consumeGeneration(
+        env.RATE_LIMIT,
+        today,
+        session.u,
+        await clientId(ip, env.CLIENT_ID_SALT),
+        limitsOf(env),
+      );
   if (!limit.ok) {
     return errorJson(limit.message, 429);
   }

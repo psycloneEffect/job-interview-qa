@@ -34,6 +34,8 @@ export type Session = {
   v: number;
   u: string;
   exp: number;
+  /** 管理者ログインなら 1 */
+  a?: 1;
 };
 
 type UserRecord = {
@@ -88,16 +90,15 @@ export async function hmac(secret: string, data: string): Promise<string> {
 export async function createSession(
   secret: string,
   username: string,
+  admin = false,
 ): Promise<string> {
-  const payload = b64url(
-    enc.encode(
-      JSON.stringify({
-        v: SESSION_VERSION,
-        u: username,
-        exp: Date.now() + SESSION_TTL_MS,
-      }),
-    ),
-  );
+  const session: Session = {
+    v: SESSION_VERSION,
+    u: username,
+    exp: Date.now() + SESSION_TTL_MS,
+    ...(admin ? { a: 1 as const } : {}),
+  };
+  const payload = b64url(enc.encode(JSON.stringify(session)));
 
   return `${payload}.${await hmac(secret, payload)}`;
 }
@@ -334,3 +335,15 @@ export async function verifyAdmin(
 
   return userOk && passOk ? name : null;
 }
+
+/**
+ * 管理者のセッションか。署名済みの管理者フラグに加え、現在の ADMIN_ACCOUNT と名前が一致することを求める
+ * （ADMIN_ACCOUNT を変えれば、以前の管理者セッションは会員扱いに戻る）。
+ */
+export const isAdminSession = (
+  session: Session,
+  account: string | undefined,
+): boolean =>
+  session.a === 1 &&
+  adminName(account) !== '' &&
+  session.u === adminName(account);

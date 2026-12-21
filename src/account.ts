@@ -1,6 +1,7 @@
 import {
   adminName,
   createSession,
+  isAdminSession,
   normalizeUsername,
   readSession,
   registerUser,
@@ -51,11 +52,12 @@ async function loggedIn(
   env: Env,
   username: string,
   status: number,
+  admin = false,
 ): Promise<Response> {
   const res = json({ username }, status);
   res.headers.append(
     'set-cookie',
-    sessionCookie(await createSession(env.SESSION_SECRET, username)),
+    sessionCookie(await createSession(env.SESSION_SECRET, username, admin)),
   );
 
   return res;
@@ -119,9 +121,15 @@ export async function handleLogin(
     body['username'],
     body['password'],
   );
-  const username =
-    admin ??
-    (await verifyUser(env.RATE_LIMIT, body['username'], body['password']));
+  if (admin) {
+    return loggedIn(env, admin, 200, true);
+  }
+
+  const username = await verifyUser(
+    env.RATE_LIMIT,
+    body['username'],
+    body['password'],
+  );
   if (!username) {
     return errorJson('ユーザー名またはパスワードが違います。', 401);
   }
@@ -133,6 +141,11 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
   const session = await readSession(request, env.SESSION_SECRET);
   if (!session) {
     return json({ username: null });
+  }
+
+  // 管理者は回数無制限（テスト用）
+  if (isAdminSession(session, env.ADMIN_ACCOUNT)) {
+    return json({ username: session.u, admin: true, remaining: null });
   }
 
   const client = await clientId(ipOf(request), env.CLIENT_ID_SALT);

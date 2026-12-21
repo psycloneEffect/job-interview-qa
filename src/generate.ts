@@ -126,7 +126,7 @@ function errorMessage(err: unknown): string {
 export async function generate(
   env: Env,
   input: GenerateInput,
-  meta: { today: string; remaining: number },
+  meta: { today: string; remaining: number | null },
   writable: WritableStream<Uint8Array>,
 ): Promise<void> {
   const writer = writable.getWriter();
