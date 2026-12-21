@@ -1,6 +1,5 @@
 import { handleLogin, handleMe, handleRegister } from './account.js';
-import { clearCookie, isAdminSession, readSession } from './auth.js';
-import { limitsOf } from './env.js';
+import { clearCookie, readSession } from './auth.js';
 import { generate } from './generate.js';
 import {
   errorJson,
@@ -11,6 +10,7 @@ import {
   TURNSTILE_FAILED,
 } from './http.js';
 import { clientId, consumeGeneration } from './ratelimit.js';
+import { limitsForRole, roleOf } from './roles.js';
 import { verifyTurnstile } from './turnstile.js';
 import { parseGenerateRequest } from './validate.js';
 import type { Env } from './env.js';
@@ -40,15 +40,16 @@ async function handleGenerate(
 
   const today = todayJst();
   // 管理者は回数無制限（テスト用）。どのカウンタも増やさない
-  const limit = isAdminSession(session, env.ADMIN_ACCOUNT)
-    ? { ok: true as const, remaining: null }
-    : await consumeGeneration(
+  const limits = limitsForRole(env, roleOf(env, session));
+  const limit = limits
+    ? await consumeGeneration(
         env.RATE_LIMIT,
         today,
         session.u,
         await clientId(ip, env.CLIENT_ID_SALT),
-        limitsOf(env),
-      );
+        limits,
+      )
+    : { ok: true as const, remaining: null };
   if (!limit.ok) {
     return errorJson(limit.message, 429);
   }

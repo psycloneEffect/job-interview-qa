@@ -2,6 +2,20 @@
 
 この Web サービスの変更履歴です。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョンは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [0.4.0] - 2026-12-21
+
+### 追加
+
+- 施設利用者向けの招待アカウント。Secret の `INVITE_ACCOUNT` / `INVITE_PASSWORD` でログインできる（照合は管理者と同じ方式）
+- 招待アカウントの回数制限 `INVITE_LIMIT`（既定 20 回／日）。会員ごとの上限の代わりに使い、接続元ごとの上限はかけない。全体の上限には数える
+- `wrangler.jsonc` の `secrets.required` に `INVITE_ACCOUNT` / `INVITE_PASSWORD` を追加した
+
+### 変更
+
+- 管理者と招待アカウントの照合・判定を `src/roles.ts` にまとめた。セッションの種別は `r`（`admin` / `invite`）で持つ（v0.3.0 の `a` も管理者として読む）
+- `/api/me` は `admin` の代わりに `role`（`admin` / `invite` / `null`）を返す
+- 招待アカウントと同じ名前の会員登録を拒否するようにした
+
 ## [0.3.0] - 2026-12-21
 
 ### 追加

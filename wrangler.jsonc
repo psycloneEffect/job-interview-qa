@@ -24,6 +24,8 @@
     "PER_USER_LIMIT": "3",
     "PER_CLIENT_LIMIT": "10",
     "REGISTRATIONS_PER_CLIENT": "3",
+    // 招待アカウント（施設利用者が共有）の 1 日の生成回数上限。接続元ごとの上限はかけない
+    "INVITE_LIMIT": "20",
   },
   // Secret の値はここに書かない（wrangler secret put で登録する）。
   // 名前を列挙しておくと、未登録のまま deploy したときに wrangler が止め、wrangler types の型にも入る
@@ -35,6 +37,8 @@
       "SESSION_SECRET",
       "ADMIN_ACCOUNT",
       "ADMIN_PASSWORD",
+      "INVITE_ACCOUNT",
+      "INVITE_PASSWORD",
     ],
   },
   "observability": { "enabled": true },
