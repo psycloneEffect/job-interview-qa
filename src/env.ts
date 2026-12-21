@@ -3,6 +3,7 @@ import type { Limits } from './ratelimit.js';
 export type Env = {
   ASSETS: Fetcher;
   RATE_LIMIT: KVNamespace;
+  USERS: KVNamespace;
   ANTHROPIC_API_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   CLIENT_ID_SALT: string;

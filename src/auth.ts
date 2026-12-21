@@ -2,7 +2,7 @@
  * 会員のセッション（署名付き Cookie）と、会員の登録・パスワード検証。
  * native-biz-english-trainer の worker/auth.js・worker/users.js を TypeScript に移植したもの。
  *
- * - 会員は KV（RATE_LIMIT）の `user:<正規化したユーザー名>` に保存する。値は JSON { v, salt, hash, iter, createdAt }
+ * - 会員は会員専用の KV（USERS）の `user:<正規化したユーザー名>` に保存する。値は JSON { v, salt, hash, iter, createdAt }
  * - パスワードは WebCrypto の PBKDF2-SHA-256 でハッシュ化する
  * - セッションはサーバー側に状態を持たない。全員を一斉に失効させるときは SESSION_SECRET を入れ替える
  * - 管理者は Secret の ADMIN_ACCOUNT / ADMIN_PASSWORD でログインする（KV には保存しない）

@@ -88,7 +88,7 @@ export async function handleRegister(
 
   const client = await clientId(ip, env.CLIENT_ID_SALT);
   const result = await registerUser(
-    env.RATE_LIMIT,
+    env.USERS,
     body['username'],
     body['password'],
     () =>
@@ -126,7 +126,7 @@ export async function handleLogin(
   }
 
   const username = await verifyUser(
-    env.RATE_LIMIT,
+    env.USERS,
     body['username'],
     body['password'],
   );

@@ -12,6 +12,8 @@
   "kv_namespaces": [
     // id を省略すると、初回の wrangler deploy で KV namespace が自動作成される（wrangler 4 の自動プロビジョニング）
     { "binding": "RATE_LIMIT" },
+    // 会員情報（user:<ユーザー名>）。回数制限のカウンターとは分けて保存する
+    { "binding": "USERS" },
   ],
   "vars": {
     // Turnstile のサイトキー（公開値）。ローカルでは .dev.vars でテスト用キーに上書きする
