@@ -10,10 +10,10 @@
     "run_worker_first": ["/api/*"],
   },
   "kv_namespaces": [
-    // id を省略すると、初回の wrangler deploy で KV namespace が自動作成される（wrangler 4 の自動プロビジョニング）
-    { "binding": "RATE_LIMIT" },
-    // 会員情報（user:<ユーザー名>）。回数制限のカウンターとは分けて保存する
-    { "binding": "USERS" },
+    // 利用回数のカウンター（job-interview-qa-rate-limit）
+    { "binding": "RATE_LIMIT", "id": "8a91eec1099446769ea330999bee0591" },
+    // 会員情報（job-interview-qa-users、user:<ユーザー名>）。回数制限のカウンターとは分けて保存する
+    { "binding": "USERS", "id": "932478a7039449aebb2f703451d4fbb2" },
   ],
   "vars": {
     // Turnstile のサイトキー（公開値）。ローカルでは .dev.vars でテスト用キーに上書きする
