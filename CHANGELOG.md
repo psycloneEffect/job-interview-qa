@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 追加
+
+- ライト／ダークモードの切り替えスイッチをヘッダーに追加した。選択は `localStorage` に保存し、未選択のときは OS の設定に従う。読み込み時のちらつきを防ぐため `public/theme.js` を `<head>` で同期読み込みする
+- 画面の配色を CSS 変数で整理し、背景・フォームのカード・入力欄・ボタン・表に適用した。Turnstile のウィジェットもテーマに合わせて描き直す
+
 ### 変更
 
 - `package.json` に `packageManager`（`npm@11.21.3`）を追加し、Workers Builds でも npm 11 を使うようにした（`engines` との不一致による `EBADENGINE` 警告の解消）

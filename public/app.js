@@ -50,8 +50,21 @@ async function ensureWidget(name) {
   const sitekey = await sitekeyPromise;
   await turnstileReady;
   if (widgets[name] !== null || !window.turnstile?.render) return;
-  widgets[name] = window.turnstile.render(`#turnstile-${name}`, { sitekey });
+  widgets[name] = window.turnstile.render(`#turnstile-${name}`, {
+    sitekey,
+    theme: document.documentElement.dataset.theme ?? 'auto',
+  });
 }
+
+// テーマを切り替えたら、表示済みの Turnstile を新しいテーマで描き直す
+document.addEventListener('themechange', () => {
+  for (const name of Object.keys(widgets)) {
+    if (widgets[name] === null || !window.turnstile?.remove) continue;
+    window.turnstile.remove(widgets[name]);
+    widgets[name] = null;
+    ensureWidget(name);
+  }
+});
 
 const tokenOf = (name) =>
   widgets[name] === null

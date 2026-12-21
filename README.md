@@ -24,6 +24,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `src/ratelimit.ts`         | KV による回数制限、接続元 IP の HMAC 匿名化                                |
 | `src/turnstile.ts`         | Turnstile のサーバー側検証                                                 |
 | `public/`                  | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
+| `public/theme.js`          | ライト／ダークモードの切り替え（`<head>` で同期読み込み）                  |
 
 ## セットアップ
 
