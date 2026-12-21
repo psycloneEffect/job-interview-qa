@@ -8,6 +8,8 @@ export type Env = {
   TURNSTILE_SECRET_KEY: string;
   CLIENT_ID_SALT: string;
   SESSION_SECRET: string;
+  ADMIN_ACCOUNT: string;
+  ADMIN_PASSWORD: string;
   TURNSTILE_SITE_KEY: string;
   MODEL: string;
   EFFORT: string;

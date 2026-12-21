@@ -1,8 +1,12 @@
 import {
+  adminName,
   createSession,
+  isAdminSession,
+  normalizeUsername,
   readSession,
   registerUser,
   sessionCookie,
+  verifyAdmin,
   verifyUser,
 } from './auth.js';
 import { limitsOf } from './env.js';
@@ -48,11 +52,12 @@ async function loggedIn(
   env: Env,
   username: string,
   status: number,
+  admin = false,
 ): Promise<Response> {
   const res = json({ username }, status);
   res.headers.append(
     'set-cookie',
-    sessionCookie(await createSession(env.SESSION_SECRET, username)),
+    sessionCookie(await createSession(env.SESSION_SECRET, username, admin)),
   );
 
   return res;
@@ -71,6 +76,14 @@ export async function handleRegister(
   const token = stringField(body, 'turnstileToken');
   if (!(await verifyTurnstile(env.TURNSTILE_SECRET_KEY, token, ip))) {
     return errorJson(TURNSTILE_FAILED, 403);
+  }
+
+  // 管理者と同じ名前の会員を作らせない（セッションと利用回数が混ざるため）
+  const name = normalizeUsername(body['username']);
+  if (name && name === adminName(env.ADMIN_ACCOUNT)) {
+    const e = REGISTER_ERRORS.username_taken;
+
+    return errorJson(e.message, e.status);
   }
 
   const client = await clientId(ip, env.CLIENT_ID_SALT);
@@ -99,6 +112,19 @@ export async function handleLogin(
     return errorJson(BAD_REQUEST, 400);
   }
 
+  const admin = await verifyAdmin(
+    {
+      account: env.ADMIN_ACCOUNT,
+      password: env.ADMIN_PASSWORD,
+      secret: env.SESSION_SECRET,
+    },
+    body['username'],
+    body['password'],
+  );
+  if (admin) {
+    return loggedIn(env, admin, 200, true);
+  }
+
   const username = await verifyUser(
     env.USERS,
     body['username'],
@@ -115,6 +141,11 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
   const session = await readSession(request, env.SESSION_SECRET);
   if (!session) {
     return json({ username: null });
+  }
+
+  // 管理者は回数無制限（テスト用）
+  if (isAdminSession(session, env.ADMIN_ACCOUNT)) {
+    return json({ username: session.u, admin: true, remaining: null });
   }
 
   const client = await clientId(ipOf(request), env.CLIENT_ID_SALT);

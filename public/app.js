@@ -31,6 +31,10 @@ const TOOL_LABELS = {
 let markdown = '';
 let dateStr = '';
 let registerMode = false;
+const AUTH_RULES = [
+  [authForm.username, { minlength: '3', pattern: '[A-Za-z0-9_\\-]+' }],
+  [authForm.password, { minlength: '8' }],
+];
 
 // Turnstile は会員登録用と生成用の 2 つのウィジェットを、それぞれのフォームの中に置く
 const widgets = { auth: null, generate: null };
@@ -102,7 +106,9 @@ async function refreshAccount() {
   account.hidden = !loggedIn;
   if (loggedIn) ensureWidget('generate');
   if (loggedIn)
-    who.textContent = `${me.username} さん（本日の残り ${me.remaining} 回）`;
+    who.textContent = me.admin
+      ? `${me.username} さん（管理者・回数無制限）`
+      : `${me.username} さん（本日の残り ${me.remaining} 回）`;
   else result.hidden = true;
 }
 
@@ -116,6 +122,13 @@ function setAuthMode(register) {
   authForm.password.autocomplete = register
     ? 'new-password'
     : 'current-password';
+  // 入力規則は会員登録のときだけ課す（管理者アカウントは会員名の規則に合わないことがある）
+  for (const [input, attrs] of AUTH_RULES) {
+    for (const [name, value] of Object.entries(attrs)) {
+      if (register) input.setAttribute(name, value);
+      else input.removeAttribute(name);
+    }
+  }
   authError.textContent = '';
   if (register) ensureWidget('auth');
 }
@@ -265,4 +278,5 @@ copyBtn.addEventListener('click', async () => {
   setStatus('クリップボードにコピーしました。');
 });
 
+setAuthMode(false);
 refreshAccount();

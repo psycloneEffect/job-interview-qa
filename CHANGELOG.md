@@ -2,6 +2,20 @@
 
 この Web サービスの変更履歴です。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョンは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [0.3.0] - 2026-12-21
+
+### 追加
+
+- 管理者ログイン。Secret の `ADMIN_ACCOUNT` / `ADMIN_PASSWORD` をログイン画面に入力するとログインできる（KV には保存しない。HMAC で固定長にしてから時間一定で照合）
+- `wrangler.jsonc` に `secrets.required` を追加し、必要な Secret の名前（値ではない）を列挙した。未登録のまま `wrangler deploy` すると止まる
+- `.dev.vars.example` に `ADMIN_ACCOUNT` / `ADMIN_PASSWORD` を追加した
+- 管理者は生成回数を無制限にした（テスト用。全体・会員・接続元のどのカウンタにも数えない）。画面には「管理者・回数無制限」と表示する
+
+### 変更
+
+- 管理者と同じ名前の会員登録を拒否するようにした
+- ログイン画面の入力規則（ユーザー名の文字種・最小文字数、パスワードの最小文字数）を会員登録のときだけ課すようにした
+
 ## [0.2.0] - 2026-12-21
 
 ### 変更
