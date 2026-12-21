@@ -1,12 +1,9 @@
 import {
-  adminName,
   createSession,
-  isAdminSession,
   normalizeUsername,
   readSession,
   registerUser,
   sessionCookie,
-  verifyAdmin,
   verifyUser,
 } from './auth.js';
 import { limitsOf } from './env.js';
@@ -22,8 +19,14 @@ import {
   TURNSTILE_FAILED,
 } from './http.js';
 import { clientId, consumeRegistration, remaining } from './ratelimit.js';
+import {
+  isReservedName,
+  limitsForRole,
+  roleOf,
+  verifyFixedLogin,
+} from './roles.js';
 import { verifyTurnstile } from './turnstile.js';
-import type { RegisterResult } from './auth.js';
+import type { FixedRole, RegisterResult } from './auth.js';
 import type { Env } from './env.js';
 
 type RegisterError = Extract<RegisterResult, { ok: false }>['code'];
@@ -52,12 +55,12 @@ async function loggedIn(
   env: Env,
   username: string,
   status: number,
-  admin = false,
+  role?: FixedRole,
 ): Promise<Response> {
   const res = json({ username }, status);
   res.headers.append(
     'set-cookie',
-    sessionCookie(await createSession(env.SESSION_SECRET, username, admin)),
+    sessionCookie(await createSession(env.SESSION_SECRET, username, role)),
   );
 
   return res;
@@ -78,9 +81,9 @@ export async function handleRegister(
     return errorJson(TURNSTILE_FAILED, 403);
   }
 
-  // 管理者と同じ名前の会員を作らせない（セッションと利用回数が混ざるため）
+  // 管理者・招待アカウントと同じ名前の会員を作らせない（セッションと利用回数が混ざるため）
   const name = normalizeUsername(body['username']);
-  if (name && name === adminName(env.ADMIN_ACCOUNT)) {
+  if (name && isReservedName(env, name)) {
     const e = REGISTER_ERRORS.username_taken;
 
     return errorJson(e.message, e.status);
@@ -112,17 +115,9 @@ export async function handleLogin(
     return errorJson(BAD_REQUEST, 400);
   }
 
-  const admin = await verifyAdmin(
-    {
-      account: env.ADMIN_ACCOUNT,
-      password: env.ADMIN_PASSWORD,
-      secret: env.SESSION_SECRET,
-    },
-    body['username'],
-    body['password'],
-  );
-  if (admin) {
-    return loggedIn(env, admin, 200, true);
+  const fixed = await verifyFixedLogin(env, body['username'], body['password']);
+  if (fixed) {
+    return loggedIn(env, fixed.name, 200, fixed.role);
   }
 
   const username = await verifyUser(
@@ -143,21 +138,24 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
     return json({ username: null });
   }
 
+  const role = roleOf(env, session);
+  const limits = limitsForRole(env, role);
   // 管理者は回数無制限（テスト用）
-  if (isAdminSession(session, env.ADMIN_ACCOUNT)) {
-    return json({ username: session.u, admin: true, remaining: null });
+  if (!limits) {
+    return json({ username: session.u, role, remaining: null });
   }
 
   const client = await clientId(ipOf(request), env.CLIENT_ID_SALT);
 
   return json({
     username: session.u,
+    role,
     remaining: await remaining(
       env.RATE_LIMIT,
       todayJst(),
       session.u,
       client,
-      limitsOf(env),
+      limits,
     ),
   });
 }

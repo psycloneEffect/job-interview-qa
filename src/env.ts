@@ -10,6 +10,9 @@ export type Env = {
   SESSION_SECRET: string;
   ADMIN_ACCOUNT: string;
   ADMIN_PASSWORD: string;
+  INVITE_ACCOUNT: string;
+  INVITE_PASSWORD: string;
+  INVITE_LIMIT: string;
   TURNSTILE_SITE_KEY: string;
   MODEL: string;
   EFFORT: string;

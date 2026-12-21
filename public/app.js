@@ -106,9 +106,10 @@ async function refreshAccount() {
   account.hidden = !loggedIn;
   if (loggedIn) ensureWidget('generate');
   if (loggedIn)
-    who.textContent = me.admin
-      ? `${me.username} さん（管理者・回数無制限）`
-      : `${me.username} さん（本日の残り ${me.remaining} 回）`;
+    who.textContent =
+      me.role === 'admin'
+        ? `${me.username} さん（管理者・回数無制限）`
+        : `${me.username} さん（本日の残り ${me.remaining} 回）`;
   else result.hidden = true;
 }
 

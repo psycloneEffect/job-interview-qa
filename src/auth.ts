@@ -34,9 +34,14 @@ export type Session = {
   v: number;
   u: string;
   exp: number;
-  /** 管理者ログインなら 1 */
+  /** 管理者ログインなら 1（v0.3.0 で発行した Cookie との互換用。新しい Cookie は r を使う） */
   a?: 1;
+  /** Secret の固定アカウントでログインしたときの種別 */
+  r?: FixedRole;
 };
+
+/** Secret で定める固定アカウントの種別。admin＝管理者、invite＝施設利用者向けの招待アカウント */
+export type FixedRole = 'admin' | 'invite';
 
 type UserRecord = {
   v: 1;
@@ -90,13 +95,13 @@ export async function hmac(secret: string, data: string): Promise<string> {
 export async function createSession(
   secret: string,
   username: string,
-  admin = false,
+  role?: FixedRole,
 ): Promise<string> {
   const session: Session = {
     v: SESSION_VERSION,
     u: username,
     exp: Date.now() + SESSION_TTL_MS,
-    ...(admin ? { a: 1 as const } : {}),
+    ...(role ? { r: role } : {}),
   };
   const payload = b64url(enc.encode(JSON.stringify(session)));
 
@@ -301,22 +306,29 @@ export async function verifyUser(
   return timingSafeEqual(actual, record.hash) ? username : null;
 }
 
-/** 管理者アカウント名を会員名と同じ規則で比べられる形にする（trim + 小文字化）。 */
-export const adminName = (account: string | undefined): string =>
+/** 固定アカウント名を会員名と同じ規則で比べられる形にする（trim + 小文字化）。 */
+export const fixedName = (account: string | undefined): string =>
   (account ?? '').trim().toLowerCase();
 
+export type FixedAccount = {
+  role: FixedRole;
+  account: string | undefined;
+  password: string | undefined;
+};
+
 /**
- * Secret の ADMIN_ACCOUNT / ADMIN_PASSWORD と一致するか検証する。
+ * Secret の固定アカウント（ADMIN_* / INVITE_*）と一致するか検証する。
  * 長さの違いも漏らさないよう、両辺を HMAC で固定長にしてから時間一定で比べる。
- * どちらかの Secret が空なら管理者ログインは無効。
+ * どちらかの Secret が空のアカウントは無効。
  */
-export async function verifyAdmin(
-  admin: { account?: string; password?: string; secret: string },
+export async function verifyFixedAccount(
+  fixed: FixedAccount,
+  secret: string,
   rawUsername: unknown,
   rawPassword: unknown,
 ): Promise<string | null> {
-  const name = adminName(admin.account);
-  if (!name || !admin.password) {
+  const name = fixedName(fixed.account);
+  if (!name || !fixed.password) {
     return null;
   }
 
@@ -324,10 +336,10 @@ export async function verifyAdmin(
     typeof rawUsername === 'string' ? rawUsername.trim().toLowerCase() : '';
   const password = typeof rawPassword === 'string' ? rawPassword : '';
   const [u1, u2, p1, p2] = await Promise.all([
-    hmac(admin.secret, `u:${username}`),
-    hmac(admin.secret, `u:${name}`),
-    hmac(admin.secret, `p:${password}`),
-    hmac(admin.secret, `p:${admin.password}`),
+    hmac(secret, `u:${username}`),
+    hmac(secret, `u:${name}`),
+    hmac(secret, `p:${password}`),
+    hmac(secret, `p:${fixed.password}`),
   ]);
   // 両方を必ず比較してから判定する（短絡評価で片方の一致を推測させない）
   const userOk = timingSafeEqual(u1, u2);
@@ -337,13 +349,20 @@ export async function verifyAdmin(
 }
 
 /**
- * 管理者のセッションか。署名済みの管理者フラグに加え、現在の ADMIN_ACCOUNT と名前が一致することを求める
- * （ADMIN_ACCOUNT を変えれば、以前の管理者セッションは会員扱いに戻る）。
+ * セッションの固定アカウント種別。署名済みの種別に加え、現在の Secret のアカウント名と一致することを求める
+ * （Secret のアカウント名を変えれば、以前のセッションは会員扱いに戻る）。
  */
-export const isAdminSession = (
+export function fixedRoleOf(
   session: Session,
-  account: string | undefined,
-): boolean =>
-  session.a === 1 &&
-  adminName(account) !== '' &&
-  session.u === adminName(account);
+  accounts: ReadonlyArray<FixedAccount>,
+): FixedRole | null {
+  const role = session.r ?? (session.a === 1 ? 'admin' : undefined);
+  const match = accounts.find((f) => f.role === role);
+  if (!match) {
+    return null;
+  }
+
+  const name = fixedName(match.account);
+
+  return name !== '' && session.u === name ? match.role : null;
+}

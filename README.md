@@ -51,6 +51,8 @@ npx wrangler secret put CLIENT_ID_SALT
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put ADMIN_ACCOUNT
 npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put INVITE_ACCOUNT
+npx wrangler secret put INVITE_PASSWORD
 npm run deploy
 ```
 
@@ -62,6 +64,15 @@ npm run deploy
 
 Secret の `ADMIN_ACCOUNT` と `ADMIN_PASSWORD` を、ログイン画面のユーザー名とパスワードに入力するとログインできます。管理者は KV に保存せず、照合は HMAC で固定長にしたうえで時間一定で比較します。ユーザー名は大文字・小文字を区別しません。管理者と同じ名前の会員は登録できません。どちらかの Secret が空のときは管理者ログインは無効です。管理者はテスト用として生成回数が無制限で、全体・会員・接続元のどのカウンタにも数えません。管理者セッションは署名付き Cookie に管理者フラグを持ち、`ADMIN_ACCOUNT` を変えると以前の管理者セッションは会員扱いになります。
 
+## 招待アカウント（施設利用者向け）
+
+Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有アカウントです。照合方法は管理者と同じです。施設の利用者が 1 つのアカウントを共有し、施設の同じ回線から使う前提のため、回数制限は次のとおりです。
+
+- 1 日の生成回数は `INVITE_LIMIT`（既定 20）回。会員ごとの上限（`PER_USER_LIMIT`）の代わりに使う
+- 接続元ごとの上限（`PER_CLIENT_LIMIT`）はかけない
+- サービス全体の上限（`DAILY_LIMIT`）には数える
+- 招待アカウントと同じ名前の会員は登録できない
+
 ## 設定値（`vars`）
 
 | 変数                       | 既定値              | 内容                                                    |
@@ -71,6 +82,7 @@ Secret の `ADMIN_ACCOUNT` と `ADMIN_PASSWORD` を、ログイン画面のユ�
 | `DAILY_LIMIT`              | `50`                | サービス全体の 1 日の生成回数上限（JST）                |
 | `PER_USER_LIMIT`           | `3`                 | 会員ごとの 1 日の生成回数上限                           |
 | `PER_CLIENT_LIMIT`         | `10`                | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有） |
+| `INVITE_LIMIT`             | `20`                | 招待アカウントの 1 日の生成回数上限                     |
 | `REGISTRATIONS_PER_CLIENT` | `3`                 | 接続元ごとの 1 日の会員登録上限                         |
 
 ## 既知の制約
