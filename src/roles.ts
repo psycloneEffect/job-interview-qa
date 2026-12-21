@@ -50,8 +50,9 @@ export const roleOf = (env: Env, session: Session): FixedRole | null =>
 /**
  * 種別ごとの回数制限。null は無制限。
  * - 管理者: 無制限（テスト用）。どのカウンタにも数えない
- * - 招待アカウント: 施設の利用者が共有するため、会員ごとの上限を INVITE_LIMIT に置き換え、
- *   接続元ごとの上限は外す（施設の同じ回線から使うため）。全体の上限には数える
+ * - 招待アカウント: 施設の利用者が共有するため、アカウント単位の上限は外し、
+ *   接続元（IP）ごとに INVITE_LIMIT 回までとする。接続元のカウンタは会員とは別（clientKeyForRole）。
+ *   全体の上限には数える
  * - 会員: 通常の上限
  */
 export function limitsForRole(env: Env, role: FixedRole | null): Limits | null {
@@ -64,8 +65,17 @@ export function limitsForRole(env: Env, role: FixedRole | null): Limits | null {
   return role === 'invite'
     ? {
         ...limits,
-        perUser: Number(env.INVITE_LIMIT),
-        perClient: Number.POSITIVE_INFINITY,
+        perUser: Number.POSITIVE_INFINITY,
+        perClient: Number(env.INVITE_LIMIT),
       }
     : limits;
 }
+
+/**
+ * 接続元ごとのカウンタのキー。招待アカウントは会員と別に数え、
+ * 同じ回線の会員の利用で施設利用者の回数が減らないようにする。
+ */
+export const clientKeyForRole = (
+  role: FixedRole | null,
+  client: string,
+): string => (role === 'invite' ? `invite:${client}` : client);

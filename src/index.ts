@@ -10,7 +10,7 @@ import {
   TURNSTILE_FAILED,
 } from './http.js';
 import { clientId, consumeGeneration } from './ratelimit.js';
-import { limitsForRole, roleOf } from './roles.js';
+import { clientKeyForRole, limitsForRole, roleOf } from './roles.js';
 import { verifyTurnstile } from './turnstile.js';
 import { parseGenerateRequest } from './validate.js';
 import type { Env } from './env.js';
@@ -40,13 +40,14 @@ async function handleGenerate(
 
   const today = todayJst();
   // 管理者は回数無制限（テスト用）。どのカウンタも増やさない
-  const limits = limitsForRole(env, roleOf(env, session));
+  const role = roleOf(env, session);
+  const limits = limitsForRole(env, role);
   const limit = limits
     ? await consumeGeneration(
         env.RATE_LIMIT,
         today,
         session.u,
-        await clientId(ip, env.CLIENT_ID_SALT),
+        clientKeyForRole(role, await clientId(ip, env.CLIENT_ID_SALT)),
         limits,
       )
     : { ok: true as const, remaining: null };
