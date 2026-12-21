@@ -8,6 +8,7 @@
 
 - `package.json` に `packageManager`（`npm@11.21.3`）を追加し、Workers Builds でも npm 11 を使うようにした（`engines` との不一致による `EBADENGINE` 警告の解消）
 - README のデプロイ手順を Workers Builds（`main` への push で自動デプロイ）前提に書き換えた
+- 入力フォームの「回答数（1 回の面接あたり）」を「質問数（1 回の面接あたり）」に改めた。入力検証のエラー文言とシステムプロンプトの呼び方もそろえた（API のフィールド名 `answerCount` は変えない）
 
 ### セキュリティ
 

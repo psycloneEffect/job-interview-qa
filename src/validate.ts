@@ -6,8 +6,8 @@ const MAX_NOTES_CHARS = 8_000;
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 /** 面接回数（選考の面接の回数）の範囲。 */
 const ROUNDS = { min: 1, max: 5, label: '面接回数' } as const;
-/** 回答数（1 回の面接あたりの想定質問・逆質問の数）の範囲。 */
-const ANSWERS = { min: 3, max: 5, label: '回答数' } as const;
+/** 質問数（1 回の面接あたりの想定質問・逆質問の数）の範囲。 */
+const ANSWERS = { min: 3, max: 5, label: '質問数' } as const;
 
 export type GenerateInput = UserInput & {
   pdfBase64?: string;
@@ -56,7 +56,7 @@ function checkCount(
   return { ok: true, value: n };
 }
 
-/** 面接回数と回答数を検証して input に入れる。エラーがあれば文言を返す。 */
+/** 面接回数と質問数を検証して input に入れる。エラーがあれば文言を返す。 */
 function applyCounts(
   raw: Record<string, unknown>,
   input: GenerateInput,
