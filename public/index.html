@@ -14,9 +14,20 @@
   </head>
   <body>
     <header>
-      <div class="title">
+      <div class="brand">
+        <svg
+          class="brand-mark"
+          viewBox="0 0 32 32"
+          width="32"
+          height="32"
+          aria-hidden="true"
+        >
+          <rect x="2" y="4" width="20" height="15" rx="5" class="bubble-a" />
+          <path d="M7 19 L7 24 L12 19 Z" class="bubble-a" />
+          <rect x="11" y="11" width="19" height="14" rx="5" class="bubble-b" />
+          <path d="M25 25 L25 29 L21 25 Z" class="bubble-b" />
+        </svg>
         <h1>面接想定問答ジェネレーター</h1>
-        <p>求人票から、面接官の想定質問と応募者の逆質問を作成します。</p>
       </div>
       <button
         type="button"
@@ -29,6 +40,43 @@
         <span class="knob" aria-hidden="true"></span>
       </button>
     </header>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <h2 id="hero-title">面接の準備を、<br />求人票から。</h2>
+        <p class="lead">
+          想定質問と逆質問を、あなたの経歴に合わせて下書きします。
+        </p>
+        <ul class="chips">
+          <li>URL・本文・PDF 対応</li>
+          <li>経歴メモで回答を具体化</li>
+          <li>入力は保存しない</li>
+        </ul>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="orb orb-a"></span>
+        <span class="orb orb-b"></span>
+      </div>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-title">
+      <p class="eyebrow">使い方</p>
+      <h2 id="steps-title">3 ステップで、面接の下書きがそろいます</h2>
+      <ol>
+        <li>
+          <h3>求人情報を入れる</h3>
+          <p>求人 URL、本文、PDF のどれでも OK。まずはここから。</p>
+        </li>
+        <li>
+          <h3>経歴を添える（任意）</h3>
+          <p>経歴メモを書くと、回答例があなたの言葉に寄ります。</p>
+        </li>
+        <li>
+          <h3>作成する</h3>
+          <p>想定質問と逆質問を、まとめて下書きします。</p>
+        </li>
+      </ol>
+    </section>
+
     <main>
       <div id="account" hidden>
         <span id="who"></span>
@@ -116,13 +164,13 @@
               placeholder="求人票の本文を貼り付け"
             ></textarea>
           </label>
-          <label
+          <label class="dropzone"
             >求人票の PDF（5MB まで）
             <input type="file" name="pdf" accept="application/pdf" />
           </label>
         </fieldset>
         <fieldset>
-          <legend>任意</legend>
+          <legend><span class="badge">任意</span>経歴と面接の条件</legend>
           <label
             >経歴メモ
             <textarea
