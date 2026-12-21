@@ -8,7 +8,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 - Cloudflare Workers（Static Assets で `public/` を配信、`/api/*` は Worker が処理）
 - Worker から Claude API（`@anthropic-ai/sdk`）をストリーミングで呼び出し、Server-Sent Events でブラウザへ中継
 - 求人 URL の取得は Claude API の `web_fetch` ツール、会社の公開情報の確認は `web_search` ツール
-- 会員登録制（ユーザー名とパスワード）。会員は KV に保存し、パスワードは PBKDF2-SHA-256 でハッシュ化、セッションは署名付き Cookie（native-biz-english-trainer と同じ方式）
+- 会員登録制（ユーザー名とパスワード）。会員は会員専用の KV（`USERS`）に保存し、パスワードは PBKDF2-SHA-256 でハッシュ化、セッションは署名付き Cookie（native-biz-english-trainer と同じ方式）
 - ボット対策は Turnstile（会員登録と生成）、利用回数の制限は Workers KV（全体・会員ごと・接続元ごとの日次上限、接続元ごとの会員登録上限）
 - API キーは Worker の secret に置き、ブラウザには渡さない
 
@@ -39,7 +39,10 @@ npm run dev
 
 ## デプロイ
 
-KV namespace（`RATE_LIMIT`）は `wrangler.jsonc` で id を省略しているため、初回デプロイ時に wrangler が自動で作成します。
+KV namespace は 2 つで、どちらも `wrangler.jsonc` で id を省略しているため、初回デプロイ時に wrangler が自動で作成します。
+
+- `RATE_LIMIT`: 利用回数のカウンター（日次、TTL 付き）
+- `USERS`: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）
 
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY
