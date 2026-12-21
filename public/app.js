@@ -125,12 +125,16 @@ async function refreshAccount() {
   form.hidden = !loggedIn;
   account.hidden = !loggedIn;
   if (loggedIn) ensureWidget('generate');
-  if (loggedIn)
-    who.textContent =
-      me.role === 'admin'
-        ? `${me.username} さん（管理者・回数無制限）`
-        : `${me.username} さん（本日の残り ${me.remaining} 回）`;
+  if (loggedIn) who.textContent = accountLabel(me);
   else result.hidden = true;
+}
+
+/** ログイン中の表示。招待アカウントは共有アカウント名を出さず「施設利用者」と表示する。 */
+function accountLabel(me) {
+  if (me.role === 'admin') return `${me.username} さん（管理者・回数無制限）`;
+  if (me.role === 'invite')
+    return `施設利用者（本日の残り ${me.remaining} 回）`;
+  return `${me.username} さん（本日の残り ${me.remaining} 回）`;
 }
 
 function setAuthMode(register) {

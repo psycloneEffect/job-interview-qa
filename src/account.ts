@@ -20,6 +20,7 @@ import {
 } from './http.js';
 import { clientId, consumeRegistration, remaining } from './ratelimit.js';
 import {
+  clientKeyForRole,
   isReservedName,
   limitsForRole,
   roleOf,
@@ -145,7 +146,10 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
     return json({ username: session.u, role, remaining: null });
   }
 
-  const client = await clientId(ipOf(request), env.CLIENT_ID_SALT);
+  const client = clientKeyForRole(
+    role,
+    await clientId(ipOf(request), env.CLIENT_ID_SALT),
+  );
 
   return json({
     username: session.u,
