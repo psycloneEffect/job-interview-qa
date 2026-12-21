@@ -180,36 +180,26 @@
               placeholder="職歴の要約、強み、転職理由など。書かなかった部分は【要補完】になります。"
             ></textarea>
           </label>
-          <div class="row">
-            <label class="dropzone"
-              >履歴書
-              <input
-                type="file"
-                name="resume"
-                data-doc="resume"
-                accept=".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              />
-              <span
-                class="file-note"
-                data-note="resume"
-                aria-live="polite"
-              ></span>
-            </label>
-            <label class="dropzone"
-              >職務経歴書
-              <input
-                type="file"
-                name="cv"
-                data-doc="cv"
-                accept=".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              />
-              <span class="file-note" data-note="cv" aria-live="polite"></span>
-            </label>
-          </div>
+          <label class="dropzone"
+            >履歴書・職務経歴書・ポートフォリオ
+            <input
+              type="file"
+              id="documents"
+              multiple
+              accept=".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            />
+          </label>
           <p class="hint">
-            Word（.docx）・Excel（.xlsx）・PDF、各 5MB まで。Word と Excel
+            Word（.docx）・Excel（.xlsx）・PDF を最大 4 件、合計 10MB
+            まで。何回かに分けて追加できます。Word と Excel
             はブラウザの中で文字だけを取り出して送ります。氏名・住所などの連絡先は出力に書き写しません。
           </p>
+          <ul
+            id="document-list"
+            class="file-list"
+            aria-live="polite"
+            hidden
+          ></ul>
           <div class="row">
             <label
               >面接回数

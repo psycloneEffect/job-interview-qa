@@ -1,10 +1,12 @@
-// 履歴書・職務経歴書のファイルを、API に送れる形に変える。
+// 応募者の資料（履歴書・職務経歴書・ポートフォリオなど）のファイルを、API に送れる形に変える。
 // PDF は base64 のまま送り、Word（.docx）と Excel（.xlsx）はブラウザの中で文字だけを取り出す。
 // .docx / .xlsx は XML を ZIP にまとめた形式なので、ZIP の展開は DecompressionStream、
 // XML の解析は DOMParser で行い、外部ライブラリは使わない。
 
-export const MAX_FILE_BYTES = 5 * 1024 * 1024;
-/** サーバー側の上限（src/validate.ts の MAX_RESUME_CHARS）と合わせる。 */
+/** 1 回の作成で添付できる件数と合計サイズ（src/validate.ts と合わせる）。 */
+export const MAX_FILES = 4;
+export const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
+/** サーバー側の上限（src/validate.ts の MAX_DOCUMENT_CHARS）と合わせる。 */
 export const MAX_TEXT_CHARS = 30_000;
 
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -33,8 +35,8 @@ export function kindOf(file) {
  * 読めないときは、利用者に見せる文言の Error を投げる。
  */
 export async function readDocument(file) {
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error('5MB 以内のファイルにしてください。');
+  if (file.size > MAX_TOTAL_BYTES) {
+    throw new Error('10MB を超えるファイルは添付できません。');
   }
   const kind = kindOf(file);
   if (kind === 'pdf') return { pdfBase64: await toBase64(file) };
