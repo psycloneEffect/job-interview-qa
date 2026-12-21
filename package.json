@@ -8,6 +8,7 @@
     "node": ">=24",
     "npm": ">=11"
   },
+  "packageManager": "npm@11.21.3",
   "scripts": {
     "prepare": "husky",
     "dev": "wrangler dev",
