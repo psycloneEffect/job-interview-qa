@@ -16,7 +16,7 @@
   "vars": {
     // Turnstile のサイトキー（公開値）。ローカルでは .dev.vars でテスト用キーに上書きする
     "TURNSTILE_SITE_KEY": "0x4AAAAAAG1QSkXwlmDUcJ4B",
-    "MODEL": "claude-opus-5-5",
+    "MODEL": "claude-sonnet-5-5",
     "EFFORT": "medium",
     "DAILY_LIMIT": "50",
     "PER_USER_LIMIT": "3",

@@ -95,23 +95,22 @@
           </label>
           <div class="row">
             <label
-              >面接段階
-              <select name="stage">
-                <option value="">指定なし</option>
-                <option>一次面接</option>
-                <option>二次面接</option>
-                <option>最終面接</option>
+              >面接回数
+              <select name="interviewRounds">
+                <option>1</option>
+                <option>2</option>
+                <option selected>3</option>
+                <option>4</option>
+                <option>5</option>
               </select>
             </label>
             <label
-              >質問数
-              <input
-                type="number"
-                name="questionCount"
-                min="3"
-                max="15"
-                value="10"
-              />
+              >回答数（1 回の面接あたり）
+              <select name="answerCount">
+                <option selected>3</option>
+                <option>4</option>
+                <option>5</option>
+              </select>
             </label>
           </div>
         </fieldset>

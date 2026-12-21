@@ -4,8 +4,10 @@ import type { UserInput } from './prompt.js';
 const MAX_TEXT_CHARS = 30_000;
 const MAX_NOTES_CHARS = 8_000;
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
-const MIN_QUESTIONS = 3;
-const MAX_QUESTIONS = 15;
+/** 面接回数（選考の面接の回数）の範囲。 */
+const ROUNDS = { min: 1, max: 5, label: '面接回数' } as const;
+/** 回答数（1 回の面接あたりの想定質問・逆質問の数）の範囲。 */
+const ANSWERS = { min: 3, max: 5, label: '回答数' } as const;
 
 export type GenerateInput = UserInput & {
   pdfBase64?: string;
@@ -35,27 +37,55 @@ function checkUrl(url: string | undefined): string | null {
 type CountResult =
   { ok: true; value: number | undefined } | { ok: false; error: string };
 
-function checkQuestionCount(raw: unknown): CountResult {
+function checkCount(
+  raw: unknown,
+  range: { min: number; max: number; label: string },
+): CountResult {
   if (raw === undefined || raw === null) {
     return { ok: true, value: undefined };
   }
 
   const n = typeof raw === 'number' ? raw : Number(raw);
-  if (!Number.isInteger(n) || n < MIN_QUESTIONS || n > MAX_QUESTIONS) {
+  if (!Number.isInteger(n) || n < range.min || n > range.max) {
     return {
       ok: false,
-      error: `質問数は ${MIN_QUESTIONS}〜${MAX_QUESTIONS} の整数で指定してください。`,
+      error: `${range.label}は ${range.min}〜${range.max} の整数で指定してください。`,
     };
   }
 
   return { ok: true, value: n };
 }
 
+/** 面接回数と回答数を検証して input に入れる。エラーがあれば文言を返す。 */
+function applyCounts(
+  raw: Record<string, unknown>,
+  input: GenerateInput,
+): string | null {
+  const rounds = checkCount(raw['interviewRounds'], ROUNDS);
+  if (!rounds.ok) {
+    return rounds.error;
+  }
+
+  const answers = checkCount(raw['answerCount'], ANSWERS);
+  if (!answers.ok) {
+    return answers.error;
+  }
+
+  if (rounds.value !== undefined) {
+    input.interviewRounds = rounds.value;
+  }
+
+  if (answers.value !== undefined) {
+    input.answerCount = answers.value;
+  }
+
+  return null;
+}
+
 const STRING_FIELDS = [
   'jobUrl',
   'jobText',
   'careerNotes',
-  'stage',
   'pdfBase64',
   'turnstileToken',
 ] as const;
@@ -102,13 +132,9 @@ export function parseGenerateRequest(raw: unknown): ParseResult {
     };
   }
 
-  const count = checkQuestionCount(raw['questionCount']);
-  if (!count.ok) {
-    return count;
-  }
-
-  if (count.value !== undefined) {
-    input.questionCount = count.value;
+  const counts = applyCounts(raw, input);
+  if (counts) {
+    return { ok: false, error: counts };
   }
 
   const error = checkUrl(input.jobUrl) ?? checkSizes(input);

@@ -147,8 +147,8 @@ form.addEventListener('submit', async (e) => {
     jobUrl: fd.get('jobUrl')?.trim() || undefined,
     jobText: fd.get('jobText')?.trim() || undefined,
     careerNotes: fd.get('careerNotes')?.trim() || undefined,
-    stage: fd.get('stage') || undefined,
-    questionCount: Number(fd.get('questionCount')) || undefined,
+    interviewRounds: Number(fd.get('interviewRounds')) || undefined,
+    answerCount: Number(fd.get('answerCount')) || undefined,
     pdfBase64: pdf && pdf.size > 0 ? await readPdf(pdf) : undefined,
     turnstileToken: window.turnstile?.getResponse(widgetId),
   };
