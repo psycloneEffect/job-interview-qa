@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 追加（文書）
+
+- ウェルビーへの移管ロードマップ `docs/roadmap/welbe-transfer.md` を追加した（#38）
+
 ### 修正（PDF で保存）
 
 - 「PDF で保存」がブラウザの印刷ダイアログを開き、既定のプリンター（Windows の Microsoft Print to PDF など）が選ばれてしまう問題を直した。pdfmake（MIT、`public/vendor/pdfmake.min.js`）と Noto Sans JP（OFL、`public/vendor/fonts/`）で PDF をブラウザ内で作り、.pdf ファイルとして直接保存する。見出し・段落・箇条書き・表・引用・リンクを写し、A4・ページ番号付き。フォントは使った文字だけを埋め込み、文字の選択・検索ができる。ライブラリとフォントはボタンを押したときに読み込む
