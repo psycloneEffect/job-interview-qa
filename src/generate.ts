@@ -13,20 +13,27 @@ type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 type Send = (event: string, data: unknown) => Promise<void>;
 
+/** 添付 PDF。[項目, 文書のタイトル] の順でメッセージに並べる。 */
+const PDF_DOCUMENTS = [
+  ['pdfBase64', '求人票'],
+  ['resumePdfBase64', '履歴書'],
+  ['cvPdfBase64', '職務経歴書'],
+] as const;
+
 function buildContent(
   input: GenerateInput,
   today: string,
 ): BetaContentBlockParam[] {
   const content: BetaContentBlockParam[] = [];
-  if (input.pdfBase64) {
-    content.push({
-      type: 'document',
-      source: {
-        type: 'base64',
-        media_type: 'application/pdf',
-        data: input.pdfBase64,
-      },
-    });
+  for (const [key, title] of PDF_DOCUMENTS) {
+    const data = input[key];
+    if (data) {
+      content.push({
+        type: 'document',
+        title,
+        source: { type: 'base64', media_type: 'application/pdf', data },
+      });
+    }
   }
 
   content.push({ type: 'text', text: buildUserText(input, today) });

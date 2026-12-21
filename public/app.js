@@ -1,6 +1,7 @@
 import { marked } from '/vendor/marked.esm.js';
 import DOMPurify from '/vendor/purify.es.mjs';
 import { toDocx } from '/export.js';
+import { readDocument } from '/extract.js';
 
 const form = document.getElementById('form');
 const submit = document.getElementById('submit');
@@ -106,6 +107,51 @@ function readPdf(file) {
   });
 }
 
+// 履歴書・職務経歴書は選んだ時点で読み、結果（{ pdfBase64 } / { text } / Error）を覚えておく
+const DOC_LABELS = { resume: '履歴書', cv: '職務経歴書' };
+const docs = { resume: null, cv: null };
+
+for (const input of form.querySelectorAll('input[data-doc]')) {
+  const key = input.dataset.doc;
+  const note = form.querySelector(`[data-note="${key}"]`);
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    note.classList.remove('error');
+    if (!file) {
+      docs[key] = null;
+      note.textContent = '';
+      return;
+    }
+    note.textContent = '読み込み中…';
+    docs[key] = readDocument(file).then(
+      (doc) => {
+        note.textContent = doc.text
+          ? `読み込みました（${doc.text.length.toLocaleString()} 文字）`
+          : 'PDF をそのまま送ります';
+        return doc;
+      },
+      (err) => {
+        note.textContent = err.message;
+        note.classList.add('error');
+        return err;
+      },
+    );
+  });
+}
+
+/** 履歴書・職務経歴書を API の項目にする。読めなかったものがあれば Error を投げる。 */
+async function documentFields() {
+  const fields = {};
+  for (const [key, label] of Object.entries(DOC_LABELS)) {
+    const doc = await docs[key];
+    if (!doc) continue;
+    if (doc instanceof Error) throw new Error(`${label}: ${doc.message}`);
+    fields[`${key}Text`] = doc.text;
+    fields[`${key}PdfBase64`] = doc.pdfBase64;
+  }
+  return fields;
+}
+
 function parseSse(chunk, onEvent) {
   const lines = chunk.split('\n');
   let event = 'message';
@@ -208,7 +254,15 @@ form.addEventListener('submit', async (e) => {
     alert('PDF は 5MB 以内にしてください。');
     return;
   }
+  let documents;
+  try {
+    documents = await documentFields();
+  } catch (err) {
+    alert(err.message);
+    return;
+  }
   const body = {
+    ...documents,
     jobUrl: fd.get('jobUrl')?.trim() || undefined,
     jobText: fd.get('jobText')?.trim() || undefined,
     careerNotes: fd.get('careerNotes')?.trim() || undefined,
