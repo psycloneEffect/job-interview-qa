@@ -23,6 +23,18 @@
     "PER_CLIENT_LIMIT": "10",
     "REGISTRATIONS_PER_CLIENT": "3",
   },
+  // Secret の値はここに書かない（wrangler secret put で登録する）。
+  // 名前を列挙しておくと、未登録のまま deploy したときに wrangler が止め、wrangler types の型にも入る
+  "secrets": {
+    "required": [
+      "ANTHROPIC_API_KEY",
+      "TURNSTILE_SECRET_KEY",
+      "CLIENT_ID_SALT",
+      "SESSION_SECRET",
+      "ADMIN_ACCOUNT",
+      "ADMIN_PASSWORD",
+    ],
+  },
   "observability": { "enabled": true },
   "previews": {},
 }

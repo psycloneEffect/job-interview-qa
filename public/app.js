@@ -26,6 +26,10 @@ let markdown = '';
 let dateStr = '';
 let widgetId = null;
 let registerMode = false;
+const AUTH_RULES = [
+  [authForm.username, { minlength: '3', pattern: '[A-Za-z0-9_\\-]+' }],
+  [authForm.password, { minlength: '8' }],
+];
 
 async function initTurnstile() {
   const res = await fetch('/api/config');
@@ -94,6 +98,13 @@ function setAuthMode(register) {
   authForm.password.autocomplete = register
     ? 'new-password'
     : 'current-password';
+  // 入力規則は会員登録のときだけ課す（管理者アカウントは会員名の規則に合わないことがある）
+  for (const [input, attrs] of AUTH_RULES) {
+    for (const [name, value] of Object.entries(attrs)) {
+      if (register) input.setAttribute(name, value);
+      else input.removeAttribute(name);
+    }
+  }
   authError.textContent = '';
 }
 
@@ -238,5 +249,6 @@ copyBtn.addEventListener('click', async () => {
   setStatus('クリップボードにコピーしました。');
 });
 
+setAuthMode(false);
 initTurnstile();
 refreshAccount();

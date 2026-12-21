@@ -1,8 +1,11 @@
 import {
+  adminName,
   createSession,
+  normalizeUsername,
   readSession,
   registerUser,
   sessionCookie,
+  verifyAdmin,
   verifyUser,
 } from './auth.js';
 import { limitsOf } from './env.js';
@@ -73,6 +76,14 @@ export async function handleRegister(
     return errorJson(TURNSTILE_FAILED, 403);
   }
 
+  // 管理者と同じ名前の会員を作らせない（セッションと利用回数が混ざるため）
+  const name = normalizeUsername(body['username']);
+  if (name && name === adminName(env.ADMIN_ACCOUNT)) {
+    const e = REGISTER_ERRORS.username_taken;
+
+    return errorJson(e.message, e.status);
+  }
+
   const client = await clientId(ip, env.CLIENT_ID_SALT);
   const result = await registerUser(
     env.RATE_LIMIT,
@@ -99,11 +110,18 @@ export async function handleLogin(
     return errorJson(BAD_REQUEST, 400);
   }
 
-  const username = await verifyUser(
-    env.RATE_LIMIT,
+  const admin = await verifyAdmin(
+    {
+      account: env.ADMIN_ACCOUNT,
+      password: env.ADMIN_PASSWORD,
+      secret: env.SESSION_SECRET,
+    },
     body['username'],
     body['password'],
   );
+  const username =
+    admin ??
+    (await verifyUser(env.RATE_LIMIT, body['username'], body['password']));
   if (!username) {
     return errorJson('ユーザー名またはパスワードが違います。', 401);
   }

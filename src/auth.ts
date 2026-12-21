@@ -1,10 +1,11 @@
 /**
  * 会員のセッション（署名付き Cookie）と、会員の登録・パスワード検証。
- * native-biz-english-trainer の worker/auth.js・worker/users.js を TypeScript に移植したもの（管理者ログインは省略）。
+ * native-biz-english-trainer の worker/auth.js・worker/users.js を TypeScript に移植したもの。
  *
  * - 会員は KV（RATE_LIMIT）の `user:<正規化したユーザー名>` に保存する。値は JSON { v, salt, hash, iter, createdAt }
  * - パスワードは WebCrypto の PBKDF2-SHA-256 でハッシュ化する
  * - セッションはサーバー側に状態を持たない。全員を一斉に失効させるときは SESSION_SECRET を入れ替える
+ * - 管理者は Secret の ADMIN_ACCOUNT / ADMIN_PASSWORD でログインする（KV には保存しない）
  *
  * 既知の制約:
  * - ログイン試行回数の制限がない。総当たり対策はパスワードの最小文字数とハッシュの計算コストに依存する
@@ -297,4 +298,39 @@ export async function verifyUser(
   }
 
   return timingSafeEqual(actual, record.hash) ? username : null;
+}
+
+/** 管理者アカウント名を会員名と同じ規則で比べられる形にする（trim + 小文字化）。 */
+export const adminName = (account: string | undefined): string =>
+  (account ?? '').trim().toLowerCase();
+
+/**
+ * Secret の ADMIN_ACCOUNT / ADMIN_PASSWORD と一致するか検証する。
+ * 長さの違いも漏らさないよう、両辺を HMAC で固定長にしてから時間一定で比べる。
+ * どちらかの Secret が空なら管理者ログインは無効。
+ */
+export async function verifyAdmin(
+  admin: { account?: string; password?: string; secret: string },
+  rawUsername: unknown,
+  rawPassword: unknown,
+): Promise<string | null> {
+  const name = adminName(admin.account);
+  if (!name || !admin.password) {
+    return null;
+  }
+
+  const username =
+    typeof rawUsername === 'string' ? rawUsername.trim().toLowerCase() : '';
+  const password = typeof rawPassword === 'string' ? rawPassword : '';
+  const [u1, u2, p1, p2] = await Promise.all([
+    hmac(admin.secret, `u:${username}`),
+    hmac(admin.secret, `u:${name}`),
+    hmac(admin.secret, `p:${password}`),
+    hmac(admin.secret, `p:${admin.password}`),
+  ]);
+  // 両方を必ず比較してから判定する（短絡評価で片方の一致を推測させない）
+  const userOk = timingSafeEqual(u1, u2);
+  const passOk = timingSafeEqual(p1, p2);
+
+  return userOk && passOk ? name : null;
 }

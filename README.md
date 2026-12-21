@@ -46,10 +46,18 @@ npx wrangler secret put ANTHROPIC_API_KEY
 npx wrangler secret put TURNSTILE_SECRET_KEY
 npx wrangler secret put CLIENT_ID_SALT
 npx wrangler secret put SESSION_SECRET
+npx wrangler secret put ADMIN_ACCOUNT
+npx wrangler secret put ADMIN_PASSWORD
 npm run deploy
 ```
 
 `wrangler.jsonc` の `TURNSTILE_SITE_KEY` は本番のサイトキー（公開値）です。シークレットキーは Secret にだけ登録します。
+
+`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
+
+## 管理者ログイン
+
+Secret の `ADMIN_ACCOUNT` と `ADMIN_PASSWORD` を、ログイン画面のユーザー名とパスワードに入力するとログインできます。管理者は KV に保存せず、照合は HMAC で固定長にしたうえで時間一定で比較します。ユーザー名は大文字・小文字を区別しません。管理者と同じ名前の会員は登録できません。どちらかの Secret が空のときは管理者ログインは無効です。管理者にも会員と同じ利用回数の上限がかかります。
 
 ## 設定値（`vars`）
 
