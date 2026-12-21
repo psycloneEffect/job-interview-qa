@@ -20,6 +20,7 @@ const registerOnly = [
   document.getElementById('register-note'),
   document.getElementById('username-hint'),
   document.getElementById('confirm-label'),
+  document.getElementById('consent-label'),
   document.getElementById('turnstile-auth'),
 ];
 const authError = document.getElementById('auth-error');
@@ -240,6 +241,7 @@ function setAuthMode(register) {
   tabRegister.setAttribute('aria-selected', String(register));
   for (const el of registerOnly) el.hidden = !register;
   authForm.confirm.required = register;
+  authForm.consent.required = register;
   authSubmit.textContent = register ? '登録してログイン' : 'ログイン';
   authForm.password.autocomplete = register
     ? 'new-password'
@@ -274,6 +276,7 @@ authForm.addEventListener('submit', async (e) => {
         username: authForm.username.value,
         password: authForm.password.value,
         turnstileToken: registerMode ? tokenOf('auth') : undefined,
+        consent: registerMode ? authForm.consent.checked : undefined,
       }),
     });
     if (!res.ok) {
