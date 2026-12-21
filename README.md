@@ -111,6 +111,7 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 - ログイン試行回数の制限、パスワードの変更・再発行、退会の手段はまだありません。
 - PBKDF2 の反復回数は Workers Free プランの CPU 時間（10ms）に合わせて 1 万回です。
 - 入力内容（求人票・経歴メモ・添付資料）は Claude API に送信するだけで、このサービスには保存しません。
+- 画面のフォント（Noto Sans JP）は Google Fonts から読み込むため、閲覧時に利用者のブラウザから fonts.googleapis.com / fonts.gstatic.com へ接続します（入力内容は送りません）。
 - 生成結果は「Word で保存」（.docx をブラウザ内で作成）と「PDF で保存」（ブラウザの印刷機能で PDF に保存）で持ち帰ります。PDF は印刷画面で送信先に「PDF に保存」を選ぶ必要があります。
 - 拒否時は server-side fallback（`fallbacks: "default"`）で別モデルに切り替わります。
 
