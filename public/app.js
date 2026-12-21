@@ -1,6 +1,6 @@
 import { marked } from '/vendor/marked.esm.js';
 import DOMPurify from '/vendor/purify.es.mjs';
-import { toDocx } from '/export.js';
+import { toDocx, toPdf } from '/export.js';
 import { MAX_FILES, MAX_TOTAL_BYTES, readDocument } from '/extract.js';
 
 const form = document.getElementById('form');
@@ -87,7 +87,7 @@ function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
 }
 
-/** 保存ファイル名（拡張子なし）。PDF は印刷ダイアログの既定名に使う。 */
+/** 保存ファイル名（拡張子なし）。PDF の文書タイトルにも使う。 */
 function baseName() {
   const m = markdown.match(/^#\s+(.+?)｜/m);
   const company = (m ? m[1] : '企業名不明').replace(/[\\/:*?"<>|\s]+/g, '_');
@@ -397,13 +397,7 @@ docxBtn.addEventListener('click', async () => {
   setStatus('Word ファイルを作成中…');
   try {
     const blob = await toDocx(markdown, (md) => marked.lexer(md));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${baseName()}.docx`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    saveBlob(blob, `${baseName()}.docx`);
     setStatus('Word ファイルを保存しました。');
   } catch (err) {
     setStatus(`Word ファイルを作成できませんでした（${err.message}）`, true);
@@ -412,15 +406,33 @@ docxBtn.addEventListener('click', async () => {
   }
 });
 
-// PDF はブラウザの印刷機能で保存する（日本語の文字を選択・検索できる PDF になる）
-pdfBtn.addEventListener('click', () => {
-  const title = document.title;
-  document.title = baseName();
-  window.addEventListener('afterprint', () => (document.title = title), {
-    once: true,
-  });
-  setStatus('印刷画面で送信先を「PDF に保存」にしてください。');
-  window.print();
+/** Blob をファイルとして保存させる。 */
+function saveBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// PDF はブラウザの中で直接作って保存する（印刷ダイアログやプリンターの選択を経ない）
+pdfBtn.addEventListener('click', async () => {
+  pdfBtn.disabled = true;
+  setStatus(
+    'PDF ファイルを作成中…（初回はフォントの読み込みに少し時間がかかります）',
+  );
+  try {
+    const name = baseName();
+    const blob = await toPdf(markdown, (md) => marked.lexer(md), name);
+    saveBlob(blob, `${name}.pdf`);
+    setStatus('PDF ファイルを保存しました。');
+  } catch (err) {
+    setStatus(`PDF ファイルを作成できませんでした（${err.message}）`, true);
+  } finally {
+    pdfBtn.disabled = false;
+  }
 });
 
 // 書式付き（見出し・太字・表）でコピーし、Word やメールにそのまま貼り付けられるようにする

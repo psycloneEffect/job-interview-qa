@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 修正（PDF で保存）
+
+- 「PDF で保存」がブラウザの印刷ダイアログを開き、既定のプリンター（Windows の Microsoft Print to PDF など）が選ばれてしまう問題を直した。pdfmake（MIT、`public/vendor/pdfmake.min.js`）と Noto Sans JP（OFL、`public/vendor/fonts/`）で PDF をブラウザ内で作り、.pdf ファイルとして直接保存する。見出し・段落・箇条書き・表・引用・リンクを写し、A4・ページ番号付き。フォントは使った文字だけを埋め込み、文字の選択・検索ができる。ライブラリとフォントはボタンを押したときに読み込む
+- `npm run vendor` に pdfmake のコピーを加えた
+
 ### 変更（フォント）
 
 - 画面のフォントを Noto Sans JP（Google Fonts、ウェイト 400〜700 の可変フォント、`display=swap`）にした。読み込めないときはヒラギノ角ゴ・メイリオなど OS の日本語フォントで表示する

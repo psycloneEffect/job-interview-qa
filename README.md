@@ -112,7 +112,7 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 - PBKDF2 の反復回数は Workers Free プランの CPU 時間（10ms）に合わせて 1 万回です。
 - 入力内容（求人票・経歴メモ・添付資料）は Claude API に送信するだけで、このサービスには保存しません。
 - 画面のフォント（Noto Sans JP）は Google Fonts から読み込むため、閲覧時に利用者のブラウザから fonts.googleapis.com / fonts.gstatic.com へ接続します（入力内容は送りません）。
-- 生成結果は「Word で保存」（.docx をブラウザ内で作成）と「PDF で保存」（ブラウザの印刷機能で PDF に保存）で持ち帰ります。PDF は印刷画面で送信先に「PDF に保存」を選ぶ必要があります。
+- 生成結果は「Word で保存」（.docx をブラウザ内で作成）と「PDF で保存」（pdfmake と Noto Sans JP で .pdf をブラウザ内で作成。印刷ダイアログは使わない）で持ち帰ります。PDF 用のライブラリとフォント（約 12MB）は、初めてボタンを押したときに読み込みます。フォントは `public/vendor/fonts/` に置いた Noto Sans JP（SIL Open Font License 1.1、`OFL.txt`）で、google/fonts の可変フォントから fontTools で 400 と 700 の静的フォントを切り出したものです。
 - 拒否時は server-side fallback（`fallbacks: "default"`）で別モデルに切り替わります。
 
 ## 更新手順（vendor）
