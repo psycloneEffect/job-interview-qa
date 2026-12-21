@@ -3,6 +3,8 @@ import type { UserInput } from './prompt.js';
 
 const MAX_TEXT_CHARS = 30_000;
 const MAX_NOTES_CHARS = 8_000;
+/** 履歴書・職務経歴書（Word・Excel から取り出した文字）の上限。 */
+const MAX_RESUME_CHARS = 30_000;
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 /** 面接回数（選考の面接の回数）の範囲。 */
 const ROUNDS = { min: 1, max: 5, label: '面接回数' } as const;
@@ -11,6 +13,10 @@ const ANSWERS = { min: 3, max: 5, label: '質問数' } as const;
 
 export type GenerateInput = UserInput & {
   pdfBase64?: string;
+  /** 履歴書の PDF。Word・Excel はブラウザで文字にして resumeText で送る。 */
+  resumePdfBase64?: string;
+  /** 職務経歴書の PDF。Word・Excel はブラウザで文字にして cvText で送る。 */
+  cvPdfBase64?: string;
   turnstileToken?: string;
 };
 
@@ -86,7 +92,11 @@ const STRING_FIELDS = [
   'jobUrl',
   'jobText',
   'careerNotes',
+  'resumeText',
+  'cvText',
   'pdfBase64',
+  'resumePdfBase64',
+  'cvPdfBase64',
   'turnstileToken',
 ] as const;
 
@@ -102,17 +112,32 @@ function pickStrings(raw: Record<string, unknown>): GenerateInput {
   return input;
 }
 
+/** 文字数の上限。[項目, 上限, 名前] */
+const TEXT_LIMITS = [
+  ['jobText', MAX_TEXT_CHARS, '求人票のテキスト'],
+  ['careerNotes', MAX_NOTES_CHARS, '経歴メモ'],
+  ['resumeText', MAX_RESUME_CHARS, '履歴書の文字'],
+  ['cvText', MAX_RESUME_CHARS, '職務経歴書の文字'],
+] as const;
+
+/** PDF（base64）の上限。[項目, 名前] */
+const PDF_LIMITS = [
+  ['pdfBase64', '求人票の PDF'],
+  ['resumePdfBase64', '履歴書'],
+  ['cvPdfBase64', '職務経歴書'],
+] as const;
+
 function checkSizes(input: GenerateInput): string | null {
-  if ((input.jobText?.length ?? 0) > MAX_TEXT_CHARS) {
-    return `求人票のテキストは ${MAX_TEXT_CHARS} 文字以内にしてください。`;
+  for (const [key, max, label] of TEXT_LIMITS) {
+    if ((input[key]?.length ?? 0) > max) {
+      return `${label}は ${max} 文字以内にしてください。`;
+    }
   }
 
-  if ((input.careerNotes?.length ?? 0) > MAX_NOTES_CHARS) {
-    return `経歴メモは ${MAX_NOTES_CHARS} 文字以内にしてください。`;
-  }
-
-  if (((input.pdfBase64?.length ?? 0) * 3) / 4 > MAX_PDF_BYTES) {
-    return 'PDF は 5MB 以内にしてください。';
+  for (const [key, label] of PDF_LIMITS) {
+    if (((input[key]?.length ?? 0) * 3) / 4 > MAX_PDF_BYTES) {
+      return `${label}は 5MB 以内にしてください。`;
+    }
   }
 
   return null;

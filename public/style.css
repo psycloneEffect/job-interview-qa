@@ -456,6 +456,17 @@ select:focus {
   color: var(--muted);
   margin: -0.5rem 0 0.9rem;
 }
+.file-note {
+  display: block;
+  min-height: 1.4em;
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.file-note.error {
+  color: var(--error);
+}
 #form > .hint {
   margin: 0 0 0.75rem;
   text-align: center;
