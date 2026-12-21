@@ -39,10 +39,16 @@ npm run dev
 
 ## デプロイ
 
-KV namespace は 2 つで、`wrangler.jsonc` に本番の id を固定しています（どちらも初回デプロイ時に wrangler が自動作成したもの）。
+本番は Cloudflare Workers Builds（Git 連携）で自動デプロイします。
 
-- `RATE_LIMIT`（`job-interview-qa-rate-limit`）: 利用回数のカウンター（日次、TTL 付き）
-- `USERS`（`job-interview-qa-users`）: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）
+- `main` に push（PR のマージを含む）すると、Workers Builds が `npx wrangler deploy` を実行して本番に反映します
+- ビルドの結果とログは、Cloudflare ダッシュボードの **Workers & Pages** → `job-interview-qa` → **Deployments**（ビルド履歴は **Settings** → **Builds**）で確認します。GitHub のコミットにもチェックとして表示されます
+- ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
+- 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
+
+### Secret
+
+Secret はリポジトリにも `wrangler.jsonc` にも書かず、ダッシュボードの **Settings** → **Variables and Secrets** か `wrangler secret put` で登録します。Secret は `wrangler deploy` で消えません。
 
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY
@@ -53,12 +59,20 @@ npx wrangler secret put ADMIN_ACCOUNT
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put INVITE_ACCOUNT
 npx wrangler secret put INVITE_PASSWORD
-npm run deploy
 ```
+
+`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
+
+平文の設定値（`vars`）は `wrangler.jsonc` で管理します。ダッシュボードで追加・変更した平文の変数は次のデプロイで `wrangler.jsonc` の内容に戻ります。また、ダッシュボードで変数を保存すると、その時点の最新バージョンのコードで新しいバージョンが作られるため、ビルド直後などに操作すると意図しないコードに戻ることがあります。変数の変更は PR で行ってください。
 
 `wrangler.jsonc` の `TURNSTILE_SITE_KEY` は本番のサイトキー（公開値）です。シークレットキーは Secret にだけ登録します。
 
-`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
+### KV namespace
+
+KV namespace は 2 つで、どちらも初回デプロイ時に wrangler が自動作成済みです。`wrangler.jsonc` に本番の id を固定しているため、新たに作成する必要はありません。
+
+- `RATE_LIMIT`（`job-interview-qa-rate-limit`）: 利用回数のカウンター（日次、TTL 付き）
+- `USERS`（`job-interview-qa-users`）: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）
 
 ## 管理者ログイン
 

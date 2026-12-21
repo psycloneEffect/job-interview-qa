@@ -2,6 +2,17 @@
 
 この Web サービスの変更履歴です。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョンは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [Unreleased]
+
+### 変更
+
+- `package.json` に `packageManager`（`npm@11.21.3`）を追加し、Workers Builds でも npm 11 を使うようにした（`engines` との不一致による `EBADENGINE` 警告の解消）
+- README のデプロイ手順を Workers Builds（`main` への push で自動デプロイ）前提に書き換えた
+
+### セキュリティ
+
+- `npm audit fix` で開発依存の脆弱性（critical 1 / moderate 12。cross-spawn・minimatch・semver ほか）を解消した。本番バンドルへの影響はない
+
 ## [0.4.0] - 2026-12-21
 
 ### 追加
