@@ -1,13 +1,64 @@
-:root {
-  color-scheme: light dark;
-  --accent: #3a6df0;
-  --border: #8884;
+/* 配色。data-theme は theme.js が <head> で決める。JS が無いときは OS の設定に従う */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f5fb;
+  --bg-glow: #dfe7ff;
+  --surface: #ffffff;
+  --field: #f8f9fd;
+  --text: #1c2233;
+  --muted: #5b6478;
+  --border: #d9deea;
+  --accent: #3a5ce0;
+  --accent-strong: #2a46b8;
+  --accent-soft: #e6ecff;
+  --on-accent: #ffffff;
+  --error: #c62828;
+  --shadow: 0 1px 2px rgb(20 30 60 / 6%), 0 6px 20px rgb(20 30 60 / 6%);
 }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f131c;
+  --bg-glow: #1a2340;
+  --surface: #171c28;
+  --field: #11151f;
+  --text: #e5e9f2;
+  --muted: #9aa3b8;
+  --border: #2b3346;
+  --accent: #7d9bff;
+  --accent-strong: #a3b8ff;
+  --accent-soft: #222c4a;
+  --on-accent: #0f131c;
+  --error: #ff7b7b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0f131c;
+    --bg-glow: #1a2340;
+    --surface: #171c28;
+    --field: #11151f;
+    --text: #e5e9f2;
+    --muted: #9aa3b8;
+    --border: #2b3346;
+    --accent: #7d9bff;
+    --accent-strong: #a3b8ff;
+    --accent-soft: #222c4a;
+    --on-accent: #0f131c;
+    --error: #ff7b7b;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+  }
+}
+
 * {
   box-sizing: border-box;
 }
 [hidden] {
   display: none !important;
+}
+html {
+  background: var(--bg);
 }
 body {
   font-family: system-ui, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
@@ -15,20 +66,113 @@ body {
   margin: 0 auto;
   max-width: 880px;
   padding: 1.5rem 1rem 3rem;
+  color: var(--text);
+  background: radial-gradient(
+      ellipse 900px 360px at 50% -120px,
+      var(--bg-glow),
+      transparent 70%
+    )
+    no-repeat;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+/* ヘッダー */
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 header h1 {
-  margin-bottom: 0.25rem;
-  font-size: 1.6rem;
+  margin: 0 0 0.25rem;
+  font-size: 1.7rem;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  background-clip: text;
+  color: transparent;
+}
+header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* テーマ切り替えスイッチ */
+.theme-toggle {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 32px;
+  padding: 0;
+  margin-top: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.theme-toggle::before,
+.theme-toggle::after {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.theme-toggle::before {
+  content: '☀';
+  left: 9px;
+  color: #f0a500;
+}
+.theme-toggle::after {
+  content: '☾';
+  right: 10px;
+  color: var(--accent);
+}
+.theme-toggle .knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.2s ease;
+  z-index: 1;
+}
+.theme-toggle[aria-checked='true'] .knob {
+  transform: translateX(32px);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* フォーム */
+#form,
+#auth,
+#result {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+#result {
+  margin-top: 1.5rem;
 }
 fieldset {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   margin: 0 0 1rem;
   padding: 1rem;
 }
 legend {
   font-weight: 600;
   padding: 0 0.4rem;
+  color: var(--accent);
 }
 label {
   display: block;
@@ -38,14 +182,33 @@ label {
 input[type='url'],
 input[type='number'],
 textarea,
-select {
+select,
+#auth input {
   display: block;
   width: 100%;
   margin-top: 0.3rem;
-  padding: 0.5rem;
+  padding: 0.5rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   font: inherit;
+  color: var(--text);
+  background: var(--field);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+input[type='file'] {
+  display: block;
+  margin-top: 0.3rem;
+  font: inherit;
+  color: var(--muted);
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .row {
   display: flex;
@@ -56,39 +219,74 @@ select {
 }
 .hint {
   font-size: 0.85rem;
-  opacity: 0.75;
+  color: var(--muted);
   margin: -0.4rem 0 0.75rem;
 }
+
+/* ボタン */
 button {
   font: inherit;
   padding: 0.55rem 1.2rem;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.05s;
+}
+button:hover:not([disabled]) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+button:active:not([disabled]) {
+  transform: translateY(1px);
 }
 button[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
 }
+#submit,
+#auth-submit {
+  min-width: 10rem;
+  font-weight: 600;
+}
+button.link {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  padding: 0.55rem 0.5rem;
+}
+button.link:hover:not([disabled]) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+/* 結果 */
 .toolbar {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  margin: 1.5rem 0 1rem;
+  margin: 0 0 1rem;
   flex-wrap: wrap;
 }
 .toolbar #status {
   flex: 1;
   font-size: 0.9rem;
+  color: var(--muted);
 }
 .toolbar button {
   background: transparent;
   color: var(--accent);
 }
-#turnstile {
-  margin-bottom: 1rem;
+.toolbar button:hover:not([disabled]) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#output a {
+  color: var(--accent);
 }
 #output table {
   border-collapse: collapse;
@@ -101,38 +299,36 @@ button[disabled] {
   padding: 0.4rem 0.6rem;
   vertical-align: top;
 }
+#output th {
+  background: var(--accent-soft);
+}
+#output code {
+  background: var(--field);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
 .error {
-  color: #d33;
+  color: var(--error);
 }
 footer {
   margin-top: 3rem;
   font-size: 0.85rem;
-  opacity: 0.7;
+  color: var(--muted);
+  text-align: center;
 }
-button.link {
-  background: transparent;
-  border: none;
-  color: var(--accent);
-  padding: 0.55rem 0.5rem;
-}
+
+/* 会員 */
 #account {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
+  color: var(--muted);
 }
 #auth {
   max-width: 420px;
-}
-#auth input {
-  display: block;
-  width: 100%;
-  margin-top: 0.3rem;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font: inherit;
+  margin: 0 auto;
 }
 .tabs {
   display: flex;
@@ -143,11 +339,15 @@ button.link {
 .tabs button {
   flex: 1;
   background: transparent;
-  color: inherit;
+  color: var(--muted);
   border: none;
   border-bottom: 3px solid transparent;
   border-radius: 0;
   font-weight: 600;
+}
+.tabs button:hover:not([disabled]) {
+  background: transparent;
+  color: var(--text);
 }
 .tabs button[aria-selected='true'] {
   color: var(--accent);
@@ -155,4 +355,14 @@ button.link {
 }
 .turnstile {
   margin: 0.5rem 0 1rem;
+}
+
+@media (width <= 560px) {
+  .row {
+    flex-direction: column;
+    gap: 0;
+  }
+  header h1 {
+    font-size: 1.4rem;
+  }
 }

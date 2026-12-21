@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>面接想定問答ジェネレーター</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/style.css" />
     <script
       src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
@@ -13,8 +14,20 @@
   </head>
   <body>
     <header>
-      <h1>面接想定問答ジェネレーター</h1>
-      <p>求人票から、面接官の想定質問と応募者の逆質問を作成します。</p>
+      <div class="title">
+        <h1>面接想定問答ジェネレーター</h1>
+        <p>求人票から、面接官の想定質問と応募者の逆質問を作成します。</p>
+      </div>
+      <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle"
+        role="switch"
+        aria-checked="false"
+        aria-label="ダークモード"
+      >
+        <span class="knob" aria-hidden="true"></span>
+      </button>
     </header>
     <main>
       <div id="account" hidden>
