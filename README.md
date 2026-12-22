@@ -22,6 +22,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `src/prompt.ts`                           | スキルを移植したシステムプロンプトとユーザーメッセージ組み立て             |
 | `src/env.ts` `src/http.ts`                | 環境変数の型、HTTP の共通処理                                              |
 | `src/ratelimit.ts`                        | KV による回数制限、接続元 IP の HMAC 匿名化                                |
+| `src/service-end.ts`                      | 提供終了日時の判定と、終了後の受付停止                                     |
 | `src/turnstile.ts`                        | Turnstile のサーバー側検証                                                 |
 | `public/`                                 | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
 | `public/export.js`                        | 生成結果の Word（.docx）変換（docx ライブラリをボタン押下時に読み込む）    |
@@ -94,15 +95,25 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 
 ## 設定値（`vars`）
 
-| 変数                       | 既定値              | 内容                                                    |
-| -------------------------- | ------------------- | ------------------------------------------------------- |
-| `MODEL`                    | `claude-sonnet-5-5` | 使用モデル（Opus は過剰に書き込むため Sonnet を指定）   |
-| `EFFORT`                   | `medium`            | `output_config.effort`                                  |
-| `DAILY_LIMIT`              | `50`                | サービス全体の 1 日の生成回数上限（JST）                |
-| `PER_USER_LIMIT`           | `3`                 | 会員ごとの 1 日の生成回数上限                           |
-| `PER_CLIENT_LIMIT`         | `10`                | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有） |
-| `INVITE_LIMIT`             | `5`                 | 招待アカウントの接続元ごとの 1 日の生成回数上限         |
-| `REGISTRATIONS_PER_CLIENT` | `3`                 | 接続元ごとの 1 日の会員登録上限                         |
+| 変数                       | 既定値                      | 内容                                                    |
+| -------------------------- | --------------------------- | ------------------------------------------------------- |
+| `MODEL`                    | `claude-sonnet-5-5`         | 使用モデル（Opus は過剰に書き込むため Sonnet を指定）   |
+| `EFFORT`                   | `medium`                    | `output_config.effort`                                  |
+| `DAILY_LIMIT`              | `50`                        | サービス全体の 1 日の生成回数上限（JST）                |
+| `PER_USER_LIMIT`           | `3`                         | 会員ごとの 1 日の生成回数上限                           |
+| `PER_CLIENT_LIMIT`         | `10`                        | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有） |
+| `INVITE_LIMIT`             | `5`                         | 招待アカウントの接続元ごとの 1 日の生成回数上限         |
+| `REGISTRATIONS_PER_CLIENT` | `3`                         | 接続元ごとの 1 日の会員登録上限                         |
+| `SERVICE_END_AT`           | `2027-01-31T23:59:59+09:00` | 提供を続ける最後の時刻（空なら終了の予定なし）          |
+
+## 提供終了
+
+2027 年 1 月 31 日 23:59（JST）で提供を終了します。日時は `wrangler.jsonc` の `SERVICE_END_AT` の 1 か所で管理し、画面の表示もこの値から作ります。
+
+- 期限まで: 画面の上部に「提供終了のお知らせ」を表示する
+- 期限を過ぎた後: `/api/register`・`/api/login`・`/api/generate` が 410 を返し、トップページは終了の案内だけになる。期限前に始まった生成は最後まで続ける。デプロイなどの操作は要らない
+- 延期や取りやめは、`SERVICE_END_AT` を書き換える（取りやめは空文字）PR で行う。日時として読めない値は「終了の予定なし」として扱い、ログにエラーを出す
+- KV の会員情報と Secret は自動では消えない
 
 ## 既知の制約
 

@@ -11,6 +11,7 @@ import {
 } from './http.js';
 import { clientId, consumeGeneration } from './ratelimit.js';
 import { clientKeyForRole, limitsForRole, roleOf } from './roles.js';
+import { rejectIfClosed, serviceEndOf } from './service-end.js';
 import { verifyTurnstile } from './turnstile.js';
 import { parseGenerateRequest } from './validate.js';
 import type { Env } from './env.js';
@@ -76,9 +77,15 @@ type PostHandler = (
   ctx: ExecutionContext,
 ) => Promise<Response>;
 
+/** 提供終了後は受け付けない処理を包む（ログアウトは終了後も使える） */
+const untilServiceEnd =
+  (handler: PostHandler): PostHandler =>
+  async (request, env, ctx) =>
+    rejectIfClosed(env) ?? handler(request, env, ctx);
+
 const POST_ROUTES: Record<string, PostHandler> = {
-  '/api/register': handleRegister,
-  '/api/login': handleLogin,
+  '/api/register': untilServiceEnd(handleRegister),
+  '/api/login': untilServiceEnd(handleLogin),
   '/api/logout': () =>
     Promise.resolve(
       new Response(null, {
@@ -86,7 +93,7 @@ const POST_ROUTES: Record<string, PostHandler> = {
         headers: { 'set-cookie': clearCookie() },
       }),
     ),
-  '/api/generate': handleGenerate,
+  '/api/generate': untilServiceEnd(handleGenerate),
 };
 
 /** 状態を変える API は同一オリジンからのリクエストだけ受け付ける（SameSite=Strict と二重に防ぐ） */
@@ -106,6 +113,7 @@ async function handleApi(
     return json({
       turnstileSiteKey: env.TURNSTILE_SITE_KEY,
       perUserLimit: Number(env.PER_USER_LIMIT),
+      serviceEnd: serviceEndOf(env),
     });
   }
 
