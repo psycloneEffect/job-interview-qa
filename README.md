@@ -41,12 +41,13 @@ npm run dev
 
 ## デプロイ
 
-本番は Cloudflare Workers Builds（Git 連携）で自動デプロイします。
+本番は Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa`（<https://job-interview-qa.ai-job-seekers.workers.dev/>）です。GitHub Actions（`.github/workflows/ci.yml` の `deploy` ジョブ）で自動デプロイします。
 
-- `main` に push（PR のマージを含む）すると、Workers Builds が `npx wrangler deploy` を実行して本番に反映します
-- ビルドの結果とログは、Cloudflare ダッシュボードの **Workers & Pages** → `job-interview-qa` → **Deployments**（ビルド履歴は **Settings** → **Builds**）で確認します。GitHub のコミットにもチェックとして表示されます
-- ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
-- 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
+- `main` に push（PR のマージを含む）すると、`check` ジョブの成功後に `npm run deploy`（`wrangler deploy`）を実行して本番に反映します
+- 結果とログは GitHub の **Actions** で確認します
+- 認証には、リポジトリの Actions Secret `CLOUDFLARE_API_TOKEN` を使います。`psyclone-ai-business` だけを対象にした Workers の編集権限のトークンにします
+- Workers Builds（Cloudflare の Git 連携）は使いません。Cloudflare は GitHub アカウント 1 つにつき Cloudflare アカウント 1 つの接続を案内しており、別のサービスを別の Cloudflare アカウントで運用しているためです
+- 緊急時は手元から `npm run deploy` でもデプロイできますが、次に `main` へ push したときのデプロイで上書きされます
 
 ### Secret
 
@@ -63,7 +64,7 @@ npx wrangler secret put INVITE_ACCOUNT
 npx wrangler secret put INVITE_PASSWORD
 ```
 
-`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
+`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。Worker がまだ無いアカウントでは、先にダッシュボードで同じ名前の Worker を作り、Secret を登録してからデプロイします。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
 
 平文の設定値（`vars`）は `wrangler.jsonc` で管理します。ダッシュボードで追加・変更した平文の変数は次のデプロイで `wrangler.jsonc` の内容に戻ります。また、ダッシュボードで変数を保存すると、その時点の最新バージョンのコードで新しいバージョンが作られるため、ビルド直後などに操作すると意図しないコードに戻ることがあります。変数の変更は PR で行ってください。
 
@@ -71,7 +72,7 @@ npx wrangler secret put INVITE_PASSWORD
 
 ### KV namespace
 
-KV namespace は 2 つで、どちらも初回デプロイ時に wrangler が自動作成済みです。`wrangler.jsonc` に本番の id を固定しているため、新たに作成する必要はありません。
+KV namespace は 2 つで、どちらも作成済みです。`wrangler.jsonc` に本番の id を固定しているため、新たに作成する必要はありません。
 
 - `RATE_LIMIT`（`job-interview-qa-rate-limit`）: 利用回数のカウンター（日次、TTL 付き）
 - `USERS`（`job-interview-qa-users`）: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）

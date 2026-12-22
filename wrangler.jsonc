@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "job-interview-qa",
+  // 本番の Cloudflare アカウント（psyclone-ai-business）。別のアカウントへの誤デプロイを防ぐ
+  "account_id": "58835004bacb45774a58adf4a6f693be",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -11,13 +13,13 @@
   },
   "kv_namespaces": [
     // 利用回数のカウンター（job-interview-qa-rate-limit）
-    { "binding": "RATE_LIMIT", "id": "8a91eec1099446769ea330999bee0591" },
+    { "binding": "RATE_LIMIT", "id": "22a36d9658f54204aff5d715d94301c7" },
     // 会員情報（job-interview-qa-users、user:<ユーザー名>）。回数制限のカウンターとは分けて保存する
-    { "binding": "USERS", "id": "932478a7039449aebb2f703451d4fbb2" },
+    { "binding": "USERS", "id": "47790772fe76444d9cf4f5e5dc4b92b4" },
   ],
   "vars": {
     // Turnstile のサイトキー（公開値）。ローカルでは .dev.vars でテスト用キーに上書きする
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAG1QSkXwlmDUcJ4B",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG7iX3VV9xSHns6B",
     "MODEL": "claude-sonnet-5-5",
     "EFFORT": "medium",
     "DAILY_LIMIT": "50",
