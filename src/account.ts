@@ -30,6 +30,8 @@ import { verifyTurnstile } from './turnstile.js';
 import type { FixedRole, RegisterResult } from './auth.js';
 import type { Env } from './env.js';
 
+const CONSENT_REQUIRED = '利用規約とプライバシーポリシーに同意してください。';
+
 type RegisterError = Extract<RegisterResult, { ok: false }>['code'];
 
 const REGISTER_ERRORS: Record<
@@ -74,6 +76,11 @@ export async function handleRegister(
   const body = await readJson(request);
   if (!isRecord(body)) {
     return errorJson(BAD_REQUEST, 400);
+  }
+
+  // 利用規約とプライバシーポリシーへの同意（画面のチェックボックス）がない登録は受け付けない
+  if (body['consent'] !== true) {
+    return errorJson(CONSENT_REQUIRED, 400);
   }
 
   const ip = ipOf(request);

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>プライバシーポリシー | 面接想定問答ジェネレーター</title>
+    <script src="/theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&display=swap"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <a href="/" class="brand-link">面接想定問答ジェネレーター</a>
+      </div>
+      <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle"
+        role="switch"
+        aria-checked="false"
+        aria-label="ダークモード"
+      >
+        <span class="knob" aria-hidden="true"></span>
+      </button>
+    </header>
+    <main class="legal">
+      <h1>プライバシーポリシー</h1>
+      <p>
+        <span data-operator="name"></span
+        >（以下「運営者」）は、「面接想定問答ジェネレーター」（以下「本サービス」）における利用者の情報を、個人情報の保護に関する法律（以下「個人情報保護法」）その他の法令に従い、次のとおり取り扱います。
+      </p>
+
+      <h2>1. 取得する情報</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>情報</th>
+            <th>保存</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>会員情報（ユーザー名、パスワードから計算した値、登録日時）</td>
+            <td>
+              保存します。パスワードそのものは保存せず、元に戻せない形（PBKDF2）に変換した値だけを保存します。メールアドレスや氏名は取得しません
+            </td>
+          </tr>
+          <tr>
+            <td>
+              入力内容（求人票の
+              URL・本文・PDF、経歴メモ、履歴書・職務経歴書などの添付資料）
+            </td>
+            <td>
+              保存しません。生成のために次項の Anthropic
+              社へ送信するだけです。添付資料のうち Word と Excel
+              は、利用者のブラウザの中で文字だけを取り出してから送信します
+            </td>
+          </tr>
+          <tr>
+            <td>生成結果</td>
+            <td>
+              保存しません。利用者のブラウザに表示し、保存は利用者が行います
+            </td>
+          </tr>
+          <tr>
+            <td>接続元の IP アドレス</td>
+            <td>
+              IP
+              アドレスそのものは保存しません。鍵付きのハッシュ（HMAC）で元に戻せない識別子に変換し、利用回数の計算にだけ使います。識別子は
+              2 日後に自動で削除します
+            </td>
+          </tr>
+          <tr>
+            <td>Cookie</td>
+            <td>
+              ログイン状態の保持にだけ使います（有効期間 7
+              日）。広告や行動の追跡には使いません
+            </td>
+          </tr>
+          <tr>
+            <td>ブラウザの保存領域（localStorage）</td>
+            <td>ライト／ダークモードの選択だけを、利用者の端末に保存します</td>
+          </tr>
+          <tr>
+            <td>アクセスの記録</td>
+            <td>
+              ホスティング事業者（Cloudflare
+              社）のシステムに、障害調査のためのアクセス記録が一定期間残ることがあります
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>2. 利用目的</h2>
+      <ol>
+        <li>本サービスの提供（ログイン、想定問答の生成）</li>
+        <li>利用回数の制限、ボットや不正利用の防止</li>
+        <li>障害の調査と対応</li>
+        <li>問い合わせへの対応</li>
+      </ol>
+
+      <h2>3. 外部への送信</h2>
+      <p>
+        本サービスは、次の事業者に情報を送信します。運営者は、これら以外の第三者に利用者の情報を提供しません（法令に基づく場合を除きます）。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>送信先</th>
+            <th>送信する情報</th>
+            <th>目的</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Anthropic, PBC（米国）</td>
+            <td>入力内容</td>
+            <td>Claude API による想定問答の生成</td>
+          </tr>
+          <tr>
+            <td>Cloudflare, Inc.（米国）</td>
+            <td>アクセスの情報（IP アドレス、ブラウザの情報など）</td>
+            <td>本サービスの配信、Turnstile によるボット対策</td>
+          </tr>
+          <tr>
+            <td>Google LLC（米国）</td>
+            <td>IP アドレス、ブラウザの情報（入力内容は送りません）</td>
+            <td>画面のフォント（Google Fonts）の配信</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>4. 外国にある第三者への提供</h2>
+      <p>
+        前項のとおり、入力内容は米国の Anthropic
+        社へ送信されます。入力内容に個人情報が含まれる場合、個人情報保護法第 28
+        条に定める外国にある第三者への提供にあたることがあるため、次の情報を提供します。利用者は、本サービスで生成を実行することで、この提供に同意したものとします。
+      </p>
+      <ul>
+        <li>提供先の国: アメリカ合衆国</li>
+        <li>
+          当該国の個人情報の保護に関する制度:
+          <a
+            href="https://www.ppc.go.jp/enforcement/infoprovision/laws/offshore_report_america/"
+            rel="noopener"
+            >個人情報保護委員会「外国制度（アメリカ合衆国）」</a
+          >をご覧ください
+        </li>
+        <li>
+          提供先が講じる措置: Anthropic 社は、API の入力と出力を原則として 30
+          日以内に削除し（利用ポリシー違反と判定されたものは最長 2
+          年保持）、既定では AI の学習に使用しないとしています（<a
+            href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-commercial-api-data"
+            rel="noopener"
+            >データ保持</a
+          >、<a
+            href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training"
+            rel="noopener"
+            >学習への利用</a
+          >）
+        </li>
+      </ul>
+
+      <h2>5. 入力についてのお願い</h2>
+      <p>
+        氏名・住所・電話番号・メールアドレス・生年月日など、生成に必要のない個人情報は入力しないでください。障害や病歴などの要配慮個人情報は、面接の準備に必要な範囲に限って入力してください。生成結果には、氏名や連絡先などを書き写さないよう
+        AI に指示しています。
+      </p>
+
+      <h2>6. 安全管理</h2>
+      <p>
+        運営者は、通信の暗号化（HTTPS）、パスワードの不可逆な変換、接続元の匿名化、秘密情報の分離保管など、情報の漏えいを防ぐための措置を講じます。
+      </p>
+
+      <h2>7. 開示・訂正・削除の求め</h2>
+      <p>
+        会員情報の開示・訂正・削除（退会）を希望する場合は、問い合わせ先までユーザー名を添えてご連絡ください。本人であることを確認したうえで対応します。入力内容と生成結果は保存していないため、開示や削除の対象にはなりません。
+      </p>
+
+      <h2>8. 運営の移管</h2>
+      <p>
+        本サービスの運営を第三者に移管する場合、会員情報を移管先に引き継ぐことがあります。その場合は、事前に本サービス上で告知し、本ポリシーの運営者の表示を更新します。
+      </p>
+
+      <h2>9. 改定</h2>
+      <p>
+        運営者は、本ポリシーを改定することがあります。重要な変更をするときは、本サービス上で告知します。
+      </p>
+      <p class="legal-meta">
+        制定: <span data-operator="established"></span><br />
+        運営者: <span data-operator="name"></span><br />
+        問い合わせ先: <span data-operator="contact"></span>
+      </p>
+      <p><a href="/">トップページへ戻る</a></p>
+    </main>
+    <footer>
+      <p>
+        <a href="/terms.html">利用規約</a> ·
+        <a href="/privacy.html">プライバシーポリシー</a>
+      </p>
+    </footer>
+    <script src="/operator.js"></script>
+  </body>
+</html>

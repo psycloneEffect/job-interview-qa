@@ -141,6 +141,17 @@
             maxlength="128"
           />
         </label>
+        <label id="consent-label" class="consent" hidden>
+          <input type="checkbox" name="consent" />
+          <span
+            ><a href="/terms.html" target="_blank">利用規約</a>と<a
+              href="/privacy.html"
+              target="_blank"
+              >プライバシーポリシー</a
+            >（入力内容を米国の Anthropic
+            社へ送信することを含む）に同意します</span
+          >
+        </label>
         <div id="turnstile-auth" class="turnstile" hidden></div>
         <p id="auth-error" class="error"></p>
         <button type="submit" id="auth-submit">ログイン</button>
@@ -228,8 +239,13 @@
           </div>
         </fieldset>
         <p class="hint">
-          入力内容は生成のためだけに Claude API
-          へ送信し、このサービスには保存しません。
+          入力内容は生成のためだけに米国の Anthropic 社（Claude
+          API）へ送信し、このサービスには保存しません。作成すると<a
+            href="/terms.html"
+            target="_blank"
+            >利用規約</a
+          >と<a href="/privacy.html" target="_blank">プライバシーポリシー</a
+          >に同意したものとみなします。
         </p>
         <div id="turnstile-generate" class="turnstile"></div>
         <button type="submit" id="submit">作成する</button>
@@ -249,7 +265,13 @@
       <p>
         出力は AI による下書きです。事実関係は必ずご自身で確認してください。
       </p>
+      <p>
+        <a href="/terms.html">利用規約</a> ·
+        <a href="/privacy.html">プライバシーポリシー</a> · 運営:
+        <span data-operator="name"></span>
+      </p>
     </footer>
+    <script src="/operator.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

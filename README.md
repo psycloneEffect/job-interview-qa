@@ -12,20 +12,22 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 - ボット対策は Turnstile（会員登録と生成）、利用回数の制限は Workers KV（全体・会員ごと・接続元ごとの日次上限、接続元ごとの会員登録上限）
 - API キーは Worker の secret に置き、ブラウザには渡さない
 
-| パス                       | 内容                                                                       |
-| -------------------------- | -------------------------------------------------------------------------- |
-| `src/index.ts`             | ルーティングと `/api/generate`                                             |
-| `src/account.ts`           | 会員登録・ログイン・ログイン状態（`/api/register` `/api/login` `/api/me`） |
-| `src/auth.ts`              | 会員の登録・パスワード検証、署名付き Cookie のセッション                   |
-| `src/generate.ts`          | Claude API のストリーミング呼び出しと SSE 中継                             |
-| `src/validate.ts`          | `/api/generate` の入力検証                                                 |
-| `src/prompt.ts`            | スキルを移植したシステムプロンプトとユーザーメッセージ組み立て             |
-| `src/env.ts` `src/http.ts` | 環境変数の型、HTTP の共通処理                                              |
-| `src/ratelimit.ts`         | KV による回数制限、接続元 IP の HMAC 匿名化                                |
-| `src/turnstile.ts`         | Turnstile のサーバー側検証                                                 |
-| `public/`                  | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
-| `public/export.js`         | 生成結果の Word（.docx）変換（docx ライブラリをボタン押下時に読み込む）    |
-| `public/theme.js`          | ライト／ダークモードの切り替え（`<head>` で同期読み込み）                  |
+| パス                                      | 内容                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| `src/index.ts`                            | ルーティングと `/api/generate`                                             |
+| `src/account.ts`                          | 会員登録・ログイン・ログイン状態（`/api/register` `/api/login` `/api/me`） |
+| `src/auth.ts`                             | 会員の登録・パスワード検証、署名付き Cookie のセッション                   |
+| `src/generate.ts`                         | Claude API のストリーミング呼び出しと SSE 中継                             |
+| `src/validate.ts`                         | `/api/generate` の入力検証                                                 |
+| `src/prompt.ts`                           | スキルを移植したシステムプロンプトとユーザーメッセージ組み立て             |
+| `src/env.ts` `src/http.ts`                | 環境変数の型、HTTP の共通処理                                              |
+| `src/ratelimit.ts`                        | KV による回数制限、接続元 IP の HMAC 匿名化                                |
+| `src/turnstile.ts`                        | Turnstile のサーバー側検証                                                 |
+| `public/`                                 | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
+| `public/export.js`                        | 生成結果の Word（.docx）変換（docx ライブラリをボタン押下時に読み込む）    |
+| `public/theme.js`                         | ライト／ダークモードの切り替え（`<head>` で同期読み込み）                  |
+| `public/terms.html` `public/privacy.html` | 利用規約・プライバシーポリシー                                             |
+| `public/operator.js`                      | 運営者名・問い合わせ先（運営者が変わるときはここだけを書き換える）         |
 
 ## セットアップ
 
