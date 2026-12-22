@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 追加（business 環境）
+
+- 同じ `main` を Cloudflare アカウント `psyclone-ai-business` にもデプロイできるよう、`wrangler.jsonc` に `env.business` を追加した（#41）。URL は未公開で、本番の設定と動作は変えていない
+
 ### 追加（提供終了）
 
 - 2027 年 1 月 31 日 23:59（JST）で提供を終了するお知らせを、トップページに表示した

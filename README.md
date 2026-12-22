@@ -51,6 +51,23 @@ npm run dev
 - ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
 - 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
 
+### business 環境（準備中・未公開）
+
+同じ `main` を、別の Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa` にも置けるようにしています。設定は `wrangler.jsonc` の `env.business` です。
+
+|                | 本番（`psyclone-ai-product`） | business                                           |
+| -------------- | ----------------------------- | -------------------------------------------------- |
+| Deploy command | `npx wrangler deploy`         | `npx wrangler deploy --env business`               |
+| 使う設定       | `wrangler.jsonc` の最上位     | `env.business`                                     |
+| URL            | 公開中                        | 未公開（`workers_dev` と `preview_urls` が false） |
+| 提供終了の日時 | 最上位の設定に従う            | なし（`SERVICE_END_AT` が空）                      |
+| 招待アカウント | あり                          | なし（`INVITE_*` を登録しない）                    |
+
+- `kv_namespaces`・`vars`・`secrets` は最上位から引き継がれません。最上位に項目を足したら `env.business` にも書きます
+- 会員情報と利用回数は、アカウントごとに別の KV に保存します
+- 環境を指定しない `wrangler deploy` は「Multiple environments are defined」という警告を出しますが、最上位の設定で今までどおりデプロイします
+- 公開するときは `env.business` の `workers_dev` と `preview_urls` を true にする PR を出します。ダッシュボードで有効にしても、次のデプロイで無効に戻ります
+
 ### Secret
 
 Secret はリポジトリにも `wrangler.jsonc` にも書かず、ダッシュボードの **Settings** → **Variables and Secrets** か `wrangler secret put` で登録します。Secret は `wrangler deploy` で消えません。
@@ -108,7 +125,7 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 
 ## 提供終了
 
-2027 年 1 月 31 日 23:59（JST）で提供を終了します。日時は `wrangler.jsonc` の `SERVICE_END_AT` の 1 か所で管理し、画面の表示もこの値から作ります。
+2027 年 1 月 31 日 23:59（JST）で提供を終了します。日時は `wrangler.jsonc` の最上位の `SERVICE_END_AT` の 1 か所で管理し（business 環境は空のまま）、画面の表示もこの値から作ります。
 
 - 期限まで: 画面の上部に「提供終了のお知らせ」を表示する
 - 期限を過ぎた後: `/api/register`・`/api/login`・`/api/generate` が 410 を返し、トップページは終了の案内だけになる。期限前に始まった生成は最後まで続ける。デプロイなどの操作は要らない
