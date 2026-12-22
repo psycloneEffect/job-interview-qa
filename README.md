@@ -43,12 +43,29 @@ npm run dev
 
 ## デプロイ
 
-本番は Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa`（<https://job-interview-qa.ai-job-seekers.workers.dev/>）です。Workers Builds（Git 連携）で自動デプロイします。
+本番は Cloudflare Workers Builds（Git 連携）で自動デプロイします。
 
 - `main` に push（PR のマージを含む）すると、Workers Builds が `npx wrangler deploy` を実行して本番に反映します
 - ビルドの結果とログは、Cloudflare ダッシュボードの **Workers & Pages** → `job-interview-qa` → **Deployments**（ビルド履歴は **Settings** → **Builds**）で確認します。GitHub のコミットにもチェックとして表示されます
 - ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
 - 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
+
+### business 環境（準備中・未公開）
+
+同じ `main` を、別の Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa` にも置けるようにしています。設定は `wrangler.jsonc` の `env.business` です。
+
+|                | 本番（`psyclone-ai-product`） | business                                           |
+| -------------- | ----------------------------- | -------------------------------------------------- |
+| Deploy command | `npx wrangler deploy`         | `npx wrangler deploy --env business`               |
+| 使う設定       | `wrangler.jsonc` の最上位     | `env.business`                                     |
+| URL            | 公開中                        | 未公開（`workers_dev` と `preview_urls` が false） |
+| 提供終了の日時 | 最上位の設定に従う            | なし（`SERVICE_END_AT` が空）                      |
+| 招待アカウント | あり                          | なし（`INVITE_*` を登録しない）                    |
+
+- `kv_namespaces`・`vars`・`secrets` は最上位から引き継がれません。最上位に項目を足したら `env.business` にも書きます
+- 会員情報と利用回数は、アカウントごとに別の KV に保存します
+- 環境を指定しない `wrangler deploy` は「Multiple environments are defined」という警告を出しますが、最上位の設定で今までどおりデプロイします
+- 公開するときは `env.business` の `workers_dev` と `preview_urls` を true にする PR を出します。ダッシュボードで有効にしても、次のデプロイで無効に戻ります
 
 ### Secret
 
@@ -65,7 +82,7 @@ npx wrangler secret put INVITE_ACCOUNT
 npx wrangler secret put INVITE_PASSWORD
 ```
 
-`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。Worker がまだ無いアカウントでは、先にダッシュボードで同じ名前の Worker を作り、Secret を登録してからデプロイします。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
+`wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
 
 平文の設定値（`vars`）は `wrangler.jsonc` で管理します。ダッシュボードで追加・変更した平文の変数は次のデプロイで `wrangler.jsonc` の内容に戻ります。また、ダッシュボードで変数を保存すると、その時点の最新バージョンのコードで新しいバージョンが作られるため、ビルド直後などに操作すると意図しないコードに戻ることがあります。変数の変更は PR で行ってください。
 
@@ -73,7 +90,7 @@ npx wrangler secret put INVITE_PASSWORD
 
 ### KV namespace
 
-KV namespace は 2 つで、どちらも作成済みです。`wrangler.jsonc` に本番の id を固定しているため、新たに作成する必要はありません。
+KV namespace は 2 つで、どちらも初回デプロイ時に wrangler が自動作成済みです。`wrangler.jsonc` に本番の id を固定しているため、新たに作成する必要はありません。
 
 - `RATE_LIMIT`（`job-interview-qa-rate-limit`）: 利用回数のカウンター（日次、TTL 付き）
 - `USERS`（`job-interview-qa-users`）: 会員情報（`user:<ユーザー名>` にパスワードハッシュと登録日時）

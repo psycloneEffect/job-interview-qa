@@ -13,6 +13,7 @@
     "prepare": "husky",
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
+    "build:business": "wrangler deploy --dry-run --env business --outdir dist",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

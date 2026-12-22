@@ -4,9 +4,9 @@
 
 ## [Unreleased]
 
-### 変更（公開先）
+### 追加（business 環境）
 
-- 本番の Cloudflare アカウントを `psyclone-ai-business` に変え、公開 URL を <https://job-interview-qa.ai-job-seekers.workers.dev/> にした。KV と Turnstile は新しいアカウントのものに差し替えた。会員データは 0 件だったため移行していない（#41）
+- 同じ `main` を Cloudflare アカウント `psyclone-ai-business` にもデプロイできるよう、`wrangler.jsonc` に `env.business` を追加した（#41）。URL は未公開で、本番の設定と動作は変えていない
 
 ### 変更（運営者の表示）
 
