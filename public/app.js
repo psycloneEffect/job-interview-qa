@@ -42,9 +42,8 @@ const AUTH_RULES = [
 
 // Turnstile は会員登録用と生成用の 2 つのウィジェットを、それぞれのフォームの中に置く
 const widgets = { auth: null, generate: null };
-const sitekeyPromise = fetch('/api/config')
-  .then((res) => res.json())
-  .then((config) => config.turnstileSiteKey);
+const configPromise = fetch('/api/config').then((res) => res.json());
+const sitekeyPromise = configPromise.then((config) => config.turnstileSiteKey);
 const turnstileReady = new Promise((resolve) => {
   if (document.readyState === 'complete') resolve();
   else window.addEventListener('load', () => resolve(), { once: true });
@@ -455,5 +454,24 @@ copyBtn.addEventListener('click', async () => {
   setStatus('クリップボードにコピーしました。');
 });
 
+/**
+ * 提供終了の予定があればお知らせを出し、終了後は案内だけの画面にする。終了後なら true。
+ * 受付を止めるのはサーバー側（/api/* が 410 を返す）で、ここは表示だけを切り替える。
+ */
+async function showServiceEnd() {
+  const { serviceEnd } = await configPromise;
+  if (!serviceEnd) return false;
+  for (const el of document.querySelectorAll('[data-service-end]'))
+    el.textContent = serviceEnd.label;
+  document.getElementById('end-notice').hidden = serviceEnd.closed;
+  document.getElementById('closed').hidden = !serviceEnd.closed;
+  if (serviceEnd.closed) {
+    for (const el of document.querySelectorAll('.hero, .steps, main'))
+      el.hidden = true;
+  }
+  return serviceEnd.closed;
+}
+
 setAuthMode(false);
-refreshAccount();
+// 設定を読めなかったときは、これまでどおりの画面を出す
+if (!(await showServiceEnd().catch(() => false))) refreshAccount();

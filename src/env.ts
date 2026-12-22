@@ -20,6 +20,7 @@ export type Env = {
   PER_USER_LIMIT: string;
   PER_CLIENT_LIMIT: string;
   REGISTRATIONS_PER_CLIENT: string;
+  SERVICE_END_AT: string;
 };
 
 export const limitsOf = (env: Env): Limits => ({
