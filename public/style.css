@@ -665,6 +665,69 @@ footer {
   text-align: center;
 }
 
+footer a {
+  color: inherit;
+}
+
+/* 利用規約・プライバシーポリシー */
+.brand-link {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.legal h1 {
+  font-size: 1.5rem;
+}
+.legal h2 {
+  margin-top: 2rem;
+  font-size: 1.1rem;
+}
+.legal a {
+  color: var(--accent);
+}
+.legal table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
+.legal th,
+.legal td {
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.legal th {
+  background: var(--accent-soft);
+}
+.legal-meta {
+  margin-top: 2.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* 会員登録の同意 */
+#auth label.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+#auth label.consent input {
+  display: inline-block;
+  width: auto;
+  margin: 0.35rem 0 0;
+  flex: none;
+}
+#auth label.consent a,
+#form .hint a {
+  color: var(--accent);
+}
+
 /* 会員 */
 #account {
   display: flex;
