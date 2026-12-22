@@ -17,6 +17,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `src/index.ts`                            | ルーティングと `/api/generate`                                             |
 | `src/account.ts`                          | 会員登録・ログイン・ログイン状態（`/api/register` `/api/login` `/api/me`） |
 | `src/auth.ts`                             | 会員の登録・パスワード検証、署名付き Cookie のセッション                   |
+| `src/invite.ts`                           | 招待コードの検証、総当たり対策、共有の招待アカウントの終了スイッチ         |
 | `src/generate.ts`                         | Claude API のストリーミング呼び出しと SSE 中継                             |
 | `src/validate.ts`                         | `/api/generate` の入力検証                                                 |
 | `src/prompt.ts`                           | スキルを移植したシステムプロンプトとユーザーメッセージ組み立て             |
@@ -24,6 +25,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `src/ratelimit.ts`                        | KV による回数制限、接続元 IP の HMAC 匿名化                                |
 | `src/turnstile.ts`                        | Turnstile のサーバー側検証                                                 |
 | `public/`                                 | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
+| `scripts/invite-codes.mjs`                | 招待コードを作る（手元で実行する）                                         |
 | `public/export.js`                        | 生成結果の Word（.docx）変換（docx ライブラリをボタン押下時に読み込む）    |
 | `public/theme.js`                         | ライト／ダークモードの切り替え（`<head>` で同期読み込み）                  |
 | `public/terms.html` `public/privacy.html` | 利用規約・プライバシーポリシー                                             |
@@ -82,7 +84,43 @@ KV namespace は 2 つで、どちらも初回デプロイ時に wrangler が自
 
 Secret の `ADMIN_ACCOUNT` と `ADMIN_PASSWORD` を、ログイン画面のユーザー名とパスワードに入力するとログインできます。管理者は KV に保存せず、照合は HMAC で固定長にしたうえで時間一定で比較します。ユーザー名は大文字・小文字を区別しません。管理者と同じ名前の会員は登録できません。どちらかの Secret が空のときは管理者ログインは無効です。管理者はテスト用として生成回数が無制限で、全体・会員・接続元のどのカウンタにも数えません。管理者セッションは署名付き Cookie に管理者フラグを持ち、`ADMIN_ACCOUNT` を変えると以前の管理者セッションは会員扱いになります。
 
-## 招待アカウント（施設利用者向け）
+## 招待コード
+
+1 人に 1 つ配るコード（`A01-` ＋ 6 文字）でログインします。同じ回線や共用 PC を使っても、回数はコードごとに数えます。
+
+- コードごとに 1 日 `INVITE_LIMIT`（既定 5）回。接続元の上限はかけず、サービス全体の上限（`DAILY_LIMIT`）には数える
+- 画面には「施設利用者 A01（本日の残り N 回）」と表示する。誰がどの番号かは、このサービスには記録しない
+- 30 分操作がないか、ブラウザを閉じるとログアウトする。ログアウトすると、入力・添付・生成結果を画面から消す
+- 総当たり対策として、Turnstile に加え、同じ接続元から同じ番号を 1 時間に 10 回間違えると、その接続元ではその番号を一時的に止める（ほかの番号には影響しない）
+- KV（`USERS`）の `invite:<番号>` に、会員と同じ形式のハッシュだけを保存する。コードそのものは保存しない
+
+### コードを作って登録する
+
+KV に直接書き込むため、デプロイも Worker の変数の変更も起きません。**コードをリポジトリ・PR・Issue に書かないでください**（出力先の `invite-codes/` は `.gitignore` 済み）。
+
+```sh
+npx wrangler login       # KV があるアカウントにログインしていなければ
+npm run invite:codes     # A01〜A20 を作り、invite-codes/ に一覧（CSV）と登録用ファイル（JSON）を書き出す
+npx wrangler kv bulk put invite-codes/kv-A01-A20-<日時>.json --binding USERS --remote   # 上のコマンドが表示するものをそのまま実行する
+```
+
+登録が全体に行き渡るまで 1 分ほどかかることがあります。
+
+- 1 つだけ作り直す（紛失したときなど）: `npm run invite:codes -- --start 5 --count 1` のあと、表示されたコマンドで登録する。古い A05 は使えなくなる
+- 1 つだけ止める: `npx wrangler kv key delete "invite:A05" --binding USERS --remote`。ログイン中でも止まる
+- 配り終えたら `invite-codes/` は削除してよい
+
+### 共有の招待アカウントからの切り替え
+
+次の順に進めれば、切り替えの途中で使えなくなる人は出ません。
+
+1. この版をデプロイする（共有アカウントはこれまでどおり使える）
+2. コードを作って登録し、配る
+3. 全員に行き渡ったら、共有アカウントを止める: `npx wrangler kv key put invite-shared off --binding USERS --remote`
+
+止めると、共有アカウントでログイン中の人もログアウトになり、招待コードでのログインを案内します。元に戻すには `npx wrangler kv key delete invite-shared --binding USERS --remote` を実行します。Secret の `INVITE_ACCOUNT` / `INVITE_PASSWORD` は `secrets.required` にあるため、消さずに残します。
+
+## 共有の招待アカウント（招待コードへ切り替えるまで）
 
 Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有アカウントです。照合方法は管理者と同じです。施設の利用者が 1 つのアカウントを共有するため、回数制限は次のとおりです。
 
@@ -94,15 +132,15 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 
 ## 設定値（`vars`）
 
-| 変数                       | 既定値              | 内容                                                    |
-| -------------------------- | ------------------- | ------------------------------------------------------- |
-| `MODEL`                    | `claude-sonnet-5-5` | 使用モデル（Opus は過剰に書き込むため Sonnet を指定）   |
-| `EFFORT`                   | `medium`            | `output_config.effort`                                  |
-| `DAILY_LIMIT`              | `50`                | サービス全体の 1 日の生成回数上限（JST）                |
-| `PER_USER_LIMIT`           | `3`                 | 会員ごとの 1 日の生成回数上限                           |
-| `PER_CLIENT_LIMIT`         | `10`                | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有） |
-| `INVITE_LIMIT`             | `5`                 | 招待アカウントの接続元ごとの 1 日の生成回数上限         |
-| `REGISTRATIONS_PER_CLIENT` | `3`                 | 接続元ごとの 1 日の会員登録上限                         |
+| 変数                       | 既定値              | 内容                                                                    |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------- |
+| `MODEL`                    | `claude-sonnet-5-5` | 使用モデル（Opus は過剰に書き込むため Sonnet を指定）                   |
+| `EFFORT`                   | `medium`            | `output_config.effort`                                                  |
+| `DAILY_LIMIT`              | `50`                | サービス全体の 1 日の生成回数上限（JST）                                |
+| `PER_USER_LIMIT`           | `3`                 | 会員ごとの 1 日の生成回数上限                                           |
+| `PER_CLIENT_LIMIT`         | `10`                | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有）                 |
+| `INVITE_LIMIT`             | `5`                 | 招待コードごと（共有の招待アカウントは接続元ごと）の 1 日の生成回数上限 |
+| `REGISTRATIONS_PER_CLIENT` | `3`                 | 接続元ごとの 1 日の会員登録上限                                         |
 
 ## 既知の制約
 
@@ -110,7 +148,7 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 - 履歴書・職務経歴書・ポートフォリオなどの資料は、Word（.docx）・Excel（.xlsx）・PDF を最大 4 件、合計 10MB まで添付できます。Word と Excel はブラウザで文字だけを取り出すため、図や画像、レイアウトは伝わりません。古い .doc / .xls は .docx / .xlsx か PDF に保存し直してください。画像の多いポートフォリオは PDF にしてください。
 - KV は結果整合のため、同時アクセス時は上限を数件超える可能性があります。厳密な制御が必要になったら Durable Objects へ移します。
 - 生成に失敗した場合も 1 回として数えます。
-- ログイン試行回数の制限、パスワードの変更・再発行、退会の手段はまだありません。
+- 会員と管理者のログイン試行回数の制限（招待コードにはある）、パスワードの変更・再発行、退会の手段はまだありません。
 - PBKDF2 の反復回数は Workers Free プランの CPU 時間（10ms）に合わせて 1 万回です。
 - 入力内容（求人票・経歴メモ・添付資料）は Claude API に送信するだけで、このサービスには保存しません。
 - 画面のフォント（Noto Sans JP）は Google Fonts から読み込むため、閲覧時に利用者のブラウザから fonts.googleapis.com / fonts.gstatic.com へ接続します（入力内容は送りません）。

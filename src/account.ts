@@ -18,6 +18,14 @@ import {
   todayJst,
   TURNSTILE_FAILED,
 } from './http.js';
+import {
+  INVITE_IDLE_MS,
+  inviteLabel,
+  isInviteActive,
+  isSharedInviteClosed,
+  sessionTtl,
+  verifyInviteCode,
+} from './invite.js';
 import { clientId, consumeRegistration, remaining } from './ratelimit.js';
 import {
   clientKeyForRole,
@@ -27,8 +35,9 @@ import {
   verifyFixedLogin,
 } from './roles.js';
 import { verifyTurnstile } from './turnstile.js';
-import type { FixedRole, RegisterResult } from './auth.js';
+import type { RegisterResult, Session, SessionRole } from './auth.js';
 import type { Env } from './env.js';
+import type { InviteResult } from './invite.js';
 
 const CONSENT_REQUIRED = '利用規約とプライバシーポリシーに同意してください。';
 
@@ -54,19 +63,84 @@ const REGISTER_ERRORS: Record<
   },
 };
 
-async function loggedIn(
+type InviteError = Extract<InviteResult, { ok: false }>['code'];
+
+const INVITE_ERRORS: Record<InviteError, { message: string; status: number }> =
+  {
+    invalid_code: {
+      message:
+        '招待コードが違います。配られたコードをもう一度確かめてください。',
+      status: 401,
+    },
+    too_many_failures: {
+      message:
+        '入力の間違いが続いたため、このコードは一時的に使えません。1 時間ほどたってからお試しください。',
+      status: 429,
+    },
+  };
+
+const SHARED_INVITE_CLOSED =
+  '共有の招待アカウントは使えなくなりました。「招待コード」から、配られたコードでログインしてください。';
+
+/** ログイン中のセッションを読む。招待が取り消されていれば null。 */
+export async function readActiveSession(
+  request: Request,
+  env: Env,
+): Promise<Session | null> {
+  const session = await readSession(request, env.SESSION_SECRET);
+
+  return session && (await isInviteActive(env, session)) ? session : null;
+}
+
+async function withSession(
+  res: Response,
+  env: Env,
+  username: string,
+  role?: SessionRole,
+): Promise<Response> {
+  const value = await createSession(
+    env.SESSION_SECRET,
+    username,
+    role,
+    sessionTtl(role),
+  );
+  res.headers.append('set-cookie', sessionCookie(value, role !== 'code'));
+
+  return res;
+}
+
+const loggedIn = (
   env: Env,
   username: string,
   status: number,
-  role?: FixedRole,
-): Promise<Response> {
-  const res = json({ username }, status);
-  res.headers.append(
-    'set-cookie',
-    sessionCookie(await createSession(env.SESSION_SECRET, username, role)),
-  );
+  role?: SessionRole,
+): Promise<Response> =>
+  withSession(json({ username }, status), env, username, role);
 
-  return res;
+/** 招待コードでのログイン。機械的な総当たりを防ぐため Turnstile も求める。 */
+async function loginWithCode(
+  request: Request,
+  env: Env,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const ip = ipOf(request);
+  const token = stringField(body, 'turnstileToken');
+  if (!(await verifyTurnstile(env.TURNSTILE_SECRET_KEY, token, ip))) {
+    return errorJson(TURNSTILE_FAILED, 403);
+  }
+
+  const result = await verifyInviteCode(
+    env,
+    body['inviteCode'],
+    await clientId(ip, env.CLIENT_ID_SALT),
+  );
+  if (!result.ok) {
+    const e = INVITE_ERRORS[result.code];
+
+    return errorJson(e.message, e.status);
+  }
+
+  return loggedIn(env, result.username, 200, 'code');
 }
 
 export async function handleRegister(
@@ -123,7 +197,15 @@ export async function handleLogin(
     return errorJson(BAD_REQUEST, 400);
   }
 
+  if (body['inviteCode'] !== undefined) {
+    return loginWithCode(request, env, body);
+  }
+
   const fixed = await verifyFixedLogin(env, body['username'], body['password']);
+  if (fixed?.role === 'invite' && (await isSharedInviteClosed(env))) {
+    return errorJson(SHARED_INVITE_CLOSED, 403);
+  }
+
   if (fixed) {
     return loggedIn(env, fixed.name, 200, fixed.role);
   }
@@ -141,7 +223,7 @@ export async function handleLogin(
 }
 
 export async function handleMe(request: Request, env: Env): Promise<Response> {
-  const session = await readSession(request, env.SESSION_SECRET);
+  const session = await readActiveSession(request, env);
   if (!session) {
     return json({ username: null });
   }
@@ -158,7 +240,7 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
     await clientId(ipOf(request), env.CLIENT_ID_SALT),
   );
 
-  return json({
+  const me = {
     username: session.u,
     role,
     remaining: await remaining(
@@ -168,5 +250,16 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
       client,
       limits,
     ),
-  });
+  };
+  if (role !== 'code') {
+    return json(me);
+  }
+
+  // 招待コードのセッションは短いので、使っているあいだ（画面がこの API を呼ぶたび）延ばす
+  return withSession(
+    json({ ...me, label: inviteLabel(session), idleMs: INVITE_IDLE_MS }),
+    env,
+    session.u,
+    role,
+  );
 }

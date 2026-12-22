@@ -1,5 +1,10 @@
-import { handleLogin, handleMe, handleRegister } from './account.js';
-import { clearCookie, readSession } from './auth.js';
+import {
+  handleLogin,
+  handleMe,
+  handleRegister,
+  readActiveSession,
+} from './account.js';
+import { clearCookie } from './auth.js';
 import { generate } from './generate.js';
 import {
   errorJson,
@@ -20,7 +25,7 @@ async function handleGenerate(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response> {
-  const session = await readSession(request, env.SESSION_SECRET);
+  const session = await readActiveSession(request, env);
   if (!session) {
     return errorJson('ログインしてください。', 401);
   }

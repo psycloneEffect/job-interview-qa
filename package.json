@@ -20,6 +20,7 @@
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run lint && npm run typecheck",
     "deploy": "wrangler deploy",
+    "invite:codes": "node scripts/invite-codes.mjs",
     "cf-typegen": "wrangler types",
     "vendor": "cp node_modules/marked/lib/marked.esm.js public/vendor/ && cp node_modules/dompurify/dist/purify.es.mjs public/vendor/ && cp node_modules/docx/dist/index.mjs public/vendor/docx.mjs && cp node_modules/pdfmake/build/pdfmake.min.js public/vendor/"
   },
