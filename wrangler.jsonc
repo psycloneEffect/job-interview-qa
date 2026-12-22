@@ -46,4 +46,44 @@
   },
   "observability": { "enabled": true },
   "previews": {},
+  // ここより上が本番（psyclone-ai-product）の設定。`wrangler deploy` は常に上の設定だけを使う。
+  // business は同じコードを psyclone-ai-business へ置くための設定で、`wrangler deploy --env business` で使う。
+  // kv_namespaces・vars・secrets は環境へ引き継がれないため、上で項目を足したらこちらにも書く
+  "env": {
+    "business": {
+      // 省略すると job-interview-qa-business になり、ダッシュボードの Worker 名と合わなくなる
+      "name": "job-interview-qa",
+      "account_id": "58835004bacb45774a58adf4a6f693be",
+      // 公開を決めるまで URL を出さない。公開するときは両方を true にする
+      "workers_dev": false,
+      "preview_urls": false,
+      "kv_namespaces": [
+        { "binding": "RATE_LIMIT", "id": "22a36d9658f54204aff5d715d94301c7" },
+        { "binding": "USERS", "id": "47790772fe76444d9cf4f5e5dc4b92b4" },
+      ],
+      "vars": {
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAG7iX3VV9xSHns6B",
+        "MODEL": "claude-sonnet-5-5",
+        "EFFORT": "medium",
+        "DAILY_LIMIT": "50",
+        "PER_USER_LIMIT": "3",
+        "PER_CLIENT_LIMIT": "10",
+        "REGISTRATIONS_PER_CLIENT": "3",
+        "INVITE_LIMIT": "5",
+        // 提供終了の日時は本番だけに設定する。空文字は終了の予定なし
+        "SERVICE_END_AT": "",
+      },
+      // 招待アカウントは本番だけで使う。INVITE_* が未登録なら招待ログインは無効になる
+      "secrets": {
+        "required": [
+          "ANTHROPIC_API_KEY",
+          "TURNSTILE_SECRET_KEY",
+          "CLIENT_ID_SALT",
+          "SESSION_SECRET",
+          "ADMIN_ACCOUNT",
+          "ADMIN_PASSWORD",
+        ],
+      },
+    },
+  },
 }
