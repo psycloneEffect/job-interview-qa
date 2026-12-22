@@ -27,7 +27,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `public/export.js`                        | 生成結果の Word（.docx）変換（docx ライブラリをボタン押下時に読み込む）    |
 | `public/theme.js`                         | ライト／ダークモードの切り替え（`<head>` で同期読み込み）                  |
 | `public/terms.html` `public/privacy.html` | 利用規約・プライバシーポリシー                                             |
-| `public/operator.js`                      | 運営者名・問い合わせ先（移管時はここだけを書き換える）                     |
+| `public/operator.js`                      | 運営者名・問い合わせ先（運営者が変わるときはここだけを書き換える）         |
 
 ## セットアップ
 
