@@ -1,6 +1,6 @@
 import { fixedName, fixedRoleOf, verifyFixedAccount } from './auth.js';
 import { limitsOf } from './env.js';
-import type { FixedAccount, FixedRole, Session } from './auth.js';
+import type { FixedAccount, FixedRole, Session, SessionRole } from './auth.js';
 import type { Env } from './env.js';
 import type { Limits } from './ratelimit.js';
 
@@ -44,23 +44,35 @@ export const isReservedName = (env: Env, name: string): boolean =>
     return n !== '' && n === name;
   });
 
-export const roleOf = (env: Env, session: Session): FixedRole | null =>
-  fixedRoleOf(session, fixedAccounts(env));
+export const roleOf = (env: Env, session: Session): SessionRole | null =>
+  session.r === 'code' ? 'code' : fixedRoleOf(session, fixedAccounts(env));
 
 /**
  * 種別ごとの回数制限。null は無制限。
  * - 管理者: 無制限（テスト用）。どのカウンタにも数えない
- * - 招待アカウント: 施設の利用者が共有するため、アカウント単位の上限は外し、
+ * - 招待コード: コードごとに INVITE_LIMIT 回まで。同じ回線を大勢で使うため、接続元の上限はかけない。
+ *   全体の上限には数える
+ * - 共有の招待アカウント: 施設の利用者が共有するため、アカウント単位の上限は外し、
  *   接続元（IP）ごとに INVITE_LIMIT 回までとする。接続元のカウンタは会員とは別（clientKeyForRole）。
  *   全体の上限には数える
  * - 会員: 通常の上限
  */
-export function limitsForRole(env: Env, role: FixedRole | null): Limits | null {
+export function limitsForRole(
+  env: Env,
+  role: SessionRole | null,
+): Limits | null {
   if (role === 'admin') {
     return null;
   }
 
   const limits = limitsOf(env);
+  if (role === 'code') {
+    return {
+      ...limits,
+      perUser: Number(env.INVITE_LIMIT),
+      perClient: Number.POSITIVE_INFINITY,
+    };
+  }
 
   return role === 'invite'
     ? {
@@ -72,10 +84,11 @@ export function limitsForRole(env: Env, role: FixedRole | null): Limits | null {
 }
 
 /**
- * 接続元ごとのカウンタのキー。招待アカウントは会員と別に数え、
+ * 接続元ごとのカウンタのキー。招待（共有アカウント・コード）は会員と別に数え、
  * 同じ回線の会員の利用で施設利用者の回数が減らないようにする。
  */
 export const clientKeyForRole = (
-  role: FixedRole | null,
+  role: SessionRole | null,
   client: string,
-): string => (role === 'invite' ? `invite:${client}` : client);
+): string =>
+  role === 'invite' || role === 'code' ? `${role}:${client}` : client;

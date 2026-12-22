@@ -16,13 +16,22 @@ const authForm = document.getElementById('auth');
 const authSubmit = document.getElementById('auth-submit');
 const tabLogin = document.getElementById('tab-login');
 const tabRegister = document.getElementById('tab-register');
+const tabInvite = document.getElementById('tab-invite');
 const registerOnly = [
   document.getElementById('register-note'),
   document.getElementById('username-hint'),
   document.getElementById('confirm-label'),
   document.getElementById('consent-label'),
-  document.getElementById('turnstile-auth'),
 ];
+const inviteOnly = [
+  document.getElementById('invite-note'),
+  document.getElementById('invite-label'),
+];
+const passwordOnly = [
+  document.getElementById('username-label'),
+  document.getElementById('password-label'),
+];
+const turnstileAuth = document.getElementById('turnstile-auth');
 const authError = document.getElementById('auth-error');
 const account = document.getElementById('account');
 const who = document.getElementById('who');
@@ -34,7 +43,12 @@ const TOOL_LABELS = {
 };
 let markdown = '';
 let dateStr = '';
-let registerMode = false;
+/** ログイン画面のタブ: 'login' | 'register' | 'invite' */
+let authMode = 'login';
+/** ログイン中の情報（/api/me の応答）。未ログインなら null */
+let current = null;
+/** 生成の通信を途中で止めるためのもの。生成していなければ null */
+let generating = null;
 const AUTH_RULES = [
   [authForm.username, { minlength: '3', pattern: '[A-Za-z0-9_\\-]+' }],
   [authForm.password, { minlength: '8' }],
@@ -44,6 +58,9 @@ const AUTH_RULES = [
 const widgets = { auth: null, generate: null };
 const configPromise = fetch('/api/config').then((res) => res.json());
 const sitekeyPromise = configPromise.then((config) => config.turnstileSiteKey);
+configPromise.then((config) => {
+  tabInvite.hidden = !config.inviteEnabled;
+});
 const turnstileReady = new Promise((resolve) => {
   if (document.readyState === 'complete') resolve();
   else window.addEventListener('load', () => resolve(), { once: true });
@@ -214,10 +231,49 @@ function parseSse(chunk, onEvent) {
   if (data) onEvent(event, JSON.parse(data));
 }
 
-async function refreshAccount() {
+/** 入力・添付・生成結果を消す。共用 PC で前の人の内容を次の人に見せないため。 */
+function clearWorkspace() {
+  generating?.abort();
+  form.reset();
+  docs = [];
+  renderDocs();
+  markdown = '';
+  output.innerHTML = '';
+  result.hidden = true;
+  setExportEnabled(false);
+  setStatus('');
+}
+
+function showInviteExpired() {
+  setAuthMode('invite');
+  authError.textContent =
+    'ログアウトしました。続けるには、もう一度招待コードを入力してください。';
+}
+
+/**
+ * 進行中の /api/me とログアウト中の印。/api/me は招待コードの Cookie を延ばすので、ログアウトと重なると
+ * ログイン状態に戻ってしまう。ログアウトは進行中の /api/me を待ち、その間は新しく呼ばない。
+ */
+let loggingOut = false;
+let refreshing = Promise.resolve();
+
+function refreshAccount() {
+  refreshing = refreshing.catch(() => null).then(loadAccount);
+  return refreshing;
+}
+
+async function loadAccount() {
+  if (loggingOut) return;
   const res = await fetch('/api/me');
   const me = await res.json();
   const loggedIn = Boolean(me.username);
+  // 招待コードのセッションが切れたか、別の人に替わったら、前の人の内容を残さない
+  if (current && current.username !== me.username) {
+    if (loggedIn || current.role === 'code') clearWorkspace();
+    if (!loggedIn && current.role === 'code') showInviteExpired();
+  }
+  current = loggedIn ? me : null;
+  lastRenewal = Date.now();
   authForm.hidden = loggedIn;
   form.hidden = !loggedIn;
   account.hidden = !loggedIn;
@@ -229,16 +285,27 @@ async function refreshAccount() {
 /** ログイン中の表示。招待アカウントは共有アカウント名を出さず「施設利用者」と表示する。 */
 function accountLabel(me) {
   if (me.role === 'admin') return `${me.username} さん（管理者・回数無制限）`;
+  if (me.role === 'code')
+    return `施設利用者 ${me.label}（本日の残り ${me.remaining} 回）`;
   if (me.role === 'invite')
     return `施設利用者（本日の残り ${me.remaining} 回）`;
   return `${me.username} さん（本日の残り ${me.remaining} 回）`;
 }
 
-function setAuthMode(register) {
-  registerMode = register;
-  tabLogin.setAttribute('aria-selected', String(!register));
+function setAuthMode(mode) {
+  authMode = mode;
+  const register = mode === 'register';
+  const invite = mode === 'invite';
+  tabLogin.setAttribute('aria-selected', String(mode === 'login'));
   tabRegister.setAttribute('aria-selected', String(register));
+  tabInvite.setAttribute('aria-selected', String(invite));
   for (const el of registerOnly) el.hidden = !register;
+  for (const el of inviteOnly) el.hidden = !invite;
+  for (const el of passwordOnly) el.hidden = invite;
+  turnstileAuth.hidden = mode === 'login';
+  authForm.username.required = !invite;
+  authForm.password.required = !invite;
+  authForm.inviteCode.required = invite;
   authForm.confirm.required = register;
   authForm.consent.required = register;
   authSubmit.textContent = register ? '登録してログイン' : 'ログイン';
@@ -253,51 +320,130 @@ function setAuthMode(register) {
     }
   }
   authError.textContent = '';
-  if (register) ensureWidget('auth');
+  if (mode !== 'login') ensureWidget('auth');
 }
 
-tabLogin.addEventListener('click', () => setAuthMode(false));
-tabRegister.addEventListener('click', () => setAuthMode(true));
+tabLogin.addEventListener('click', () => setAuthMode('login'));
+tabRegister.addEventListener('click', () => setAuthMode('register'));
+tabInvite.addEventListener('click', () => setAuthMode('invite'));
+
+/** タブに応じたログイン・登録の送信内容。 */
+function authBody() {
+  if (authMode === 'invite')
+    return {
+      inviteCode: authForm.inviteCode.value,
+      turnstileToken: tokenOf('auth'),
+    };
+  const body = {
+    username: authForm.username.value,
+    password: authForm.password.value,
+  };
+  if (authMode === 'login') return body;
+  return {
+    ...body,
+    turnstileToken: tokenOf('auth'),
+    consent: authForm.consent.checked,
+  };
+}
 
 authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   authError.textContent = '';
-  if (registerMode && authForm.password.value !== authForm.confirm.value) {
+  if (
+    authMode === 'register' &&
+    authForm.password.value !== authForm.confirm.value
+  ) {
     authError.textContent = 'パスワード（確認）が一致しません。';
     return;
   }
   authSubmit.disabled = true;
   try {
-    const res = await fetch(registerMode ? '/api/register' : '/api/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        username: authForm.username.value,
-        password: authForm.password.value,
-        turnstileToken: registerMode ? tokenOf('auth') : undefined,
-        consent: registerMode ? authForm.consent.checked : undefined,
-      }),
-    });
+    const res = await fetch(
+      authMode === 'register' ? '/api/register' : '/api/login',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(authBody()),
+      },
+    );
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error ?? `エラーが発生しました（${res.status}）`);
     }
+    // ブラウザが復元した前の人の入力が残っていることがあるので、招待コードでは必ず消してから始める
+    if (authMode === 'invite') clearWorkspace();
+    resetWidget('auth');
     authForm.reset();
-    setAuthMode(false);
+    setAuthMode('login');
     await refreshAccount();
   } catch (err) {
     authError.textContent = err.message;
   } finally {
     authSubmit.disabled = false;
-    if (registerMode) resetWidget('auth');
+    if (authMode !== 'login') resetWidget('auth');
   }
 });
 
-logoutBtn.addEventListener('click', async () => {
-  await fetch('/api/logout', { method: 'POST' });
-  setAuthMode(false);
+async function logout() {
+  loggingOut = true;
+  const invited = current?.role === 'code';
+  // 通信に失敗しても画面の内容は残さない
+  clearWorkspace();
+  await refreshing.catch(() => null);
+  current = null;
+  await fetch('/api/logout', { method: 'POST' }).catch(() => null);
+  loggingOut = false;
+  tabs.postMessage('logout');
+  setAuthMode(invited ? 'invite' : 'login');
   await refreshAccount();
+}
+
+logoutBtn.addEventListener('click', logout);
+
+// 招待コード（共用 PC）では、操作がないまま一定時間たったらログアウトする。
+// 操作しているあいだは /api/me を呼んでセッションを延ばす。同じブラウザの別タブでの操作も数える。
+const RENEW_MS = 5 * 60 * 1000;
+const CHECK_MS = 30 * 1000;
+const tabs = new BroadcastChannel('job-interview-qa');
+let lastActivity = Date.now();
+let lastRenewal = Date.now();
+let lastShared = 0;
+
+function noteActivity() {
+  // 止まっていた PC に戻った直後の操作で、期限切れを帳消しにしない
+  if (checkIdle()) return;
+  lastActivity = Date.now();
+  if (current?.role === 'code' && lastActivity - lastShared > CHECK_MS) {
+    lastShared = lastActivity;
+    tabs.postMessage('activity');
+  }
+}
+
+/** 無操作の期限を過ぎていればログアウトする。過ぎていたら true。 */
+function checkIdle() {
+  if (loggingOut || current?.role !== 'code') return false;
+  if (generating) lastActivity = Date.now();
+  if (Date.now() - lastActivity < current.idleMs) return false;
+  logout().then(showInviteExpired);
+  return true;
+}
+
+tabs.addEventListener('message', ({ data }) => {
+  if (data === 'activity') lastActivity = Date.now();
+  else if (data === 'logout') {
+    clearWorkspace();
+    refreshAccount();
+  }
 });
+
+for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'])
+  document.addEventListener(type, noteActivity, { passive: true });
+document.addEventListener('visibilitychange', checkIdle);
+setInterval(() => {
+  if (checkIdle() || loggingOut || current?.role !== 'code') return;
+  if (lastActivity > lastRenewal && Date.now() - lastRenewal > RENEW_MS)
+    refreshAccount();
+}, CHECK_MS);
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -329,6 +475,8 @@ form.addEventListener('submit', async (e) => {
   output.innerHTML = '';
   result.hidden = false;
   submit.disabled = true;
+  const controller = new AbortController();
+  generating = controller;
   setExportEnabled(false);
   setStatus('準備中…');
 
@@ -337,6 +485,7 @@ form.addEventListener('submit', async (e) => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     if (res.status === 401) {
       await refreshAccount();
@@ -386,8 +535,10 @@ form.addEventListener('submit', async (e) => {
     if (!failed) setStatus('完了しました。');
     setExportEnabled(markdown !== '');
   } catch (err) {
-    setStatus(err.message, true);
+    // ログアウトで止めたときは、消した画面に何も出さない
+    if (!controller.signal.aborted) setStatus(err.message, true);
   } finally {
+    generating = null;
     submit.disabled = false;
     resetWidget('generate');
     if (!form.hidden) refreshAccount();
@@ -472,6 +623,6 @@ async function showServiceEnd() {
   return serviceEnd.closed;
 }
 
-setAuthMode(false);
+setAuthMode('login');
 // 設定を読めなかったときは、これまでどおりの画面を出す
 if (!(await showServiceEnd().catch(() => false))) refreshAccount();

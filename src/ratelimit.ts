@@ -25,8 +25,10 @@ export async function clientId(ip: string, salt: string): Promise<string> {
   return (await hmac(salt, ip)).slice(0, 32);
 }
 
-const readCount = async (kv: KVNamespace, key: string): Promise<number> =>
-  Number((await kv.get(key)) ?? 0);
+export const readCount = async (
+  kv: KVNamespace,
+  key: string,
+): Promise<number> => Number((await kv.get(key)) ?? 0);
 const writeCount = (kv: KVNamespace, key: string, n: number): Promise<void> =>
   kv.put(key, String(n), { expirationTtl: DAY_TTL_SECONDS });
 

@@ -5,17 +5,18 @@
  * - 会員は会員専用の KV（USERS）の `user:<正規化したユーザー名>` に保存する。値は JSON { v, salt, hash, iter, createdAt }
  * - パスワードは WebCrypto の PBKDF2-SHA-256 でハッシュ化する
  * - セッションはサーバー側に状態を持たない。全員を一斉に失効させるときは SESSION_SECRET を入れ替える
+ * - 招待コード（src/invite.ts）は同じ KV の `invite:<番号>` に、会員と同じ形式で保存する
  * - 管理者は Secret の ADMIN_ACCOUNT / ADMIN_PASSWORD でログインする（KV には保存しない）
  *
  * 既知の制約:
- * - ログイン試行回数の制限がない。総当たり対策はパスワードの最小文字数とハッシュの計算コストに依存する
+ * - 会員と固定アカウントにはログイン試行回数の制限がない（招待コードにはある）。総当たり対策はパスワードの最小文字数とハッシュの計算コストに依存する
  * - KV は不可分でないため、同じユーザー名の同時登録は後勝ちになりうる
  * - パスワードの変更・再発行の手段はまだない
  */
 
 const COOKIE_NAME = 'sid';
 const SESSION_VERSION = 1;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const USER_PREFIX = 'user:';
 const USERNAME_RE = /^[a-z0-9_-]{3,32}$/;
 const PASSWORD_MIN = 8;
@@ -36,12 +37,15 @@ export type Session = {
   exp: number;
   /** 管理者ログインなら 1（v0.3.0 で発行した Cookie との互換用。新しい Cookie は r を使う） */
   a?: 1;
-  /** Secret の固定アカウントでログインしたときの種別 */
-  r?: FixedRole;
+  /** 会員以外でログインしたときの種別 */
+  r?: SessionRole;
 };
 
 /** Secret で定める固定アカウントの種別。admin＝管理者、invite＝施設利用者向けの招待アカウント */
 export type FixedRole = 'admin' | 'invite';
+
+/** セッションの種別。code＝1 人 1 つの招待コード */
+export type SessionRole = FixedRole | 'code';
 
 type UserRecord = {
   v: 1;
@@ -95,12 +99,13 @@ export async function hmac(secret: string, data: string): Promise<string> {
 export async function createSession(
   secret: string,
   username: string,
-  role?: FixedRole,
+  role?: SessionRole,
+  ttlMs = SESSION_TTL_MS,
 ): Promise<string> {
   const session: Session = {
     v: SESSION_VERSION,
     u: username,
-    exp: Date.now() + SESSION_TTL_MS,
+    exp: Date.now() + ttlMs,
     ...(role ? { r: role } : {}),
   };
   const payload = b64url(enc.encode(JSON.stringify(session)));
@@ -149,8 +154,12 @@ export async function readSession(
   }
 }
 
-export const sessionCookie = (value: string): string =>
-  `${COOKIE_NAME}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`;
+/** persistent が false なら、ブラウザを閉じると消える Cookie にする（共用 PC 向け） */
+export function sessionCookie(value: string, persistent = true): string {
+  const base = `${COOKIE_NAME}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/`;
+
+  return persistent ? `${base}; Max-Age=${SESSION_TTL_MS / 1000}` : base;
+}
 
 export const clearCookie = (): string =>
   `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
@@ -287,12 +296,31 @@ export async function verifyUser(
   rawPassword: unknown,
 ): Promise<string | null> {
   const username = normalizeUsername(rawUsername);
+  const ok = await verifyRecord(
+    kv,
+    username ? USER_PREFIX + username : null,
+    rawPassword,
+  );
+
+  return ok ? username : null;
+}
+
+/** KV のキーに妥当なレコードがあるか。 */
+export const hasRecord = async (
+  kv: KVNamespace,
+  key: string,
+): Promise<boolean> => parseUserRecord(await kv.get(key)) !== null;
+
+/** KV のキーに保存したハッシュとパスワードが一致するか。レコードがなくても同じ計算をする。 */
+export async function verifyRecord(
+  kv: KVNamespace,
+  key: string | null,
+  rawPassword: unknown,
+): Promise<boolean> {
   const password = typeof rawPassword === 'string' ? rawPassword : '';
   const tooLong =
     typeof rawPassword !== 'string' || rawPassword.length > PASSWORD_MAX;
-  const record = username
-    ? parseUserRecord(await kv.get(USER_PREFIX + username))
-    : null;
+  const record = key ? parseUserRecord(await kv.get(key)) : null;
 
   const actual = await derive(
     password,
@@ -300,10 +328,10 @@ export async function verifyUser(
     record ? record.iter : PBKDF2_ITERATIONS,
   );
   if (!record || tooLong) {
-    return null;
+    return false;
   }
 
-  return timingSafeEqual(actual, record.hash) ? username : null;
+  return timingSafeEqual(actual, record.hash);
 }
 
 /** 固定アカウント名を会員名と同じ規則で比べられる形にする（trim + 小文字化）。 */

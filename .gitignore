@@ -17,3 +17,6 @@ logs/
 
 .wrangler/
 .dev.vars
+
+# 招待コードの一覧と KV 登録用ファイル（scripts/invite-codes.mjs の出力）
+invite-codes/

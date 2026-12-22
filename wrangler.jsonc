@@ -12,7 +12,7 @@
   "kv_namespaces": [
     // 利用回数のカウンター（job-interview-qa-rate-limit）
     { "binding": "RATE_LIMIT", "id": "8a91eec1099446769ea330999bee0591" },
-    // 会員情報（job-interview-qa-users、user:<ユーザー名>）。回数制限のカウンターとは分けて保存する
+    // 会員情報（job-interview-qa-users、user:<ユーザー名>）と招待コード（invite:<番号>）。回数制限のカウンターとは分けて保存する
     { "binding": "USERS", "id": "932478a7039449aebb2f703451d4fbb2" },
   ],
   "vars": {
@@ -24,7 +24,7 @@
     "PER_USER_LIMIT": "3",
     "PER_CLIENT_LIMIT": "10",
     "REGISTRATIONS_PER_CLIENT": "3",
-    // 招待アカウント（施設利用者が共有）の接続元（IP）ごとの 1 日の生成回数上限。アカウント単位の上限はかけない
+    // 招待コードごとの 1 日の生成回数上限。共有の招待アカウントでは接続元（IP）ごとに同じ値を使う
     "INVITE_LIMIT": "5",
     // 提供を続ける最後の時刻（ISO 8601）。画面に終了のお知らせを出し、過ぎると登録・ログイン・生成を止める。
     // 日時の表示もこの値から作る。空文字にすると終了の予定なし

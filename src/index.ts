@@ -1,5 +1,10 @@
-import { handleLogin, handleMe, handleRegister } from './account.js';
-import { clearCookie, readSession } from './auth.js';
+import {
+  handleLogin,
+  handleMe,
+  handleRegister,
+  readActiveSession,
+} from './account.js';
+import { clearCookie } from './auth.js';
 import { generate } from './generate.js';
 import {
   errorJson,
@@ -21,7 +26,7 @@ async function handleGenerate(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response> {
-  const session = await readSession(request, env.SESSION_SECRET);
+  const session = await readActiveSession(request, env);
   if (!session) {
     return errorJson('ログインしてください。', 401);
   }
@@ -114,6 +119,8 @@ async function handleApi(
       turnstileSiteKey: env.TURNSTILE_SITE_KEY,
       perUserLimit: Number(env.PER_USER_LIMIT),
       serviceEnd: serviceEndOf(env),
+      // INVITE_* を登録していない環境では、招待コードの入力欄を出さない
+      inviteEnabled: Boolean(env.INVITE_ACCOUNT),
     });
   }
 
