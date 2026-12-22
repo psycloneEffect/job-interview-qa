@@ -8,6 +8,10 @@
 
 - 本番の Cloudflare アカウントを `psyclone-ai-business` に変え、公開 URL を <https://job-interview-qa.ai-job-seekers.workers.dev/> にした。KV と Turnstile は新しいアカウントのものに差し替えた。会員データは 0 件だったため移行していない（#41）
 
+### 変更（運営者の表示）
+
+- 運営者名を psycloneEffect、問い合わせ先を GitHub Issues にした（仮置きの表示を差し替え）。問い合わせ先が公開の場であるため、個人情報や入力内容を書かないよう注記した
+
 ### 追加（文書）
 
 - ウェルビーへの移管ロードマップ `docs/roadmap/welbe-transfer.md` を追加した（#38）
