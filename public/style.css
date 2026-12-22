@@ -189,6 +189,33 @@ header .brand h1 {
   outline-offset: 2px;
 }
 
+/* 提供終了のお知らせと、終了後の案内 */
+.end-notice {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 2rem;
+  padding: 0.9rem 1.2rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 0.92rem;
+}
+.closed {
+  padding: 1.75rem 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.closed h2 {
+  margin: 0 0 1rem;
+  font-size: 1.4rem;
+}
+.closed a {
+  color: var(--accent);
+}
+
 /* ヒーロー */
 .hero {
   display: grid;
