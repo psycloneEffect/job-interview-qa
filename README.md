@@ -41,13 +41,12 @@ npm run dev
 
 ## デプロイ
 
-本番は Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa`（<https://job-interview-qa.ai-job-seekers.workers.dev/>）です。GitHub Actions（`.github/workflows/ci.yml` の `deploy` ジョブ）で自動デプロイします。
+本番は Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa`（<https://job-interview-qa.ai-job-seekers.workers.dev/>）です。Workers Builds（Git 連携）で自動デプロイします。
 
-- `main` に push（PR のマージを含む）すると、`check` ジョブの成功後に `npm run deploy`（`wrangler deploy`）を実行して本番に反映します
-- 結果とログは GitHub の **Actions** で確認します
-- 認証には、リポジトリの Actions Secret `CLOUDFLARE_API_TOKEN` を使います。`psyclone-ai-business` だけを対象にした Workers の編集権限のトークンにします
-- Workers Builds（Cloudflare の Git 連携）は使いません。Cloudflare は GitHub アカウント 1 つにつき Cloudflare アカウント 1 つの接続を案内しており、別のサービスを別の Cloudflare アカウントで運用しているためです
-- 緊急時は手元から `npm run deploy` でもデプロイできますが、次に `main` へ push したときのデプロイで上書きされます
+- `main` に push（PR のマージを含む）すると、Workers Builds が `npx wrangler deploy` を実行して本番に反映します
+- ビルドの結果とログは、Cloudflare ダッシュボードの **Workers & Pages** → `job-interview-qa` → **Deployments**（ビルド履歴は **Settings** → **Builds**）で確認します。GitHub のコミットにもチェックとして表示されます
+- ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
+- 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
 
 ### Secret
 
