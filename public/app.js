@@ -58,6 +58,9 @@ const AUTH_RULES = [
 const widgets = { auth: null, generate: null };
 const configPromise = fetch('/api/config').then((res) => res.json());
 const sitekeyPromise = configPromise.then((config) => config.turnstileSiteKey);
+configPromise.then((config) => {
+  tabInvite.hidden = !config.inviteEnabled;
+});
 const turnstileReady = new Promise((resolve) => {
   if (document.readyState === 'complete') resolve();
   else window.addEventListener('load', () => resolve(), { once: true });
@@ -247,7 +250,20 @@ function showInviteExpired() {
     'ログアウトしました。続けるには、もう一度招待コードを入力してください。';
 }
 
-async function refreshAccount() {
+/**
+ * 進行中の /api/me とログアウト中の印。/api/me は招待コードの Cookie を延ばすので、ログアウトと重なると
+ * ログイン状態に戻ってしまう。ログアウトは進行中の /api/me を待ち、その間は新しく呼ばない。
+ */
+let loggingOut = false;
+let refreshing = Promise.resolve();
+
+function refreshAccount() {
+  refreshing = refreshing.catch(() => null).then(loadAccount);
+  return refreshing;
+}
+
+async function loadAccount() {
+  if (loggingOut) return;
   const res = await fetch('/api/me');
   const me = await res.json();
   const loggedIn = Boolean(me.username);
@@ -369,11 +385,14 @@ authForm.addEventListener('submit', async (e) => {
 });
 
 async function logout() {
+  loggingOut = true;
   const invited = current?.role === 'code';
   // 通信に失敗しても画面の内容は残さない
   clearWorkspace();
+  await refreshing.catch(() => null);
   current = null;
   await fetch('/api/logout', { method: 'POST' }).catch(() => null);
+  loggingOut = false;
   tabs.postMessage('logout');
   setAuthMode(invited ? 'invite' : 'login');
   await refreshAccount();
@@ -402,7 +421,7 @@ function noteActivity() {
 
 /** 無操作の期限を過ぎていればログアウトする。過ぎていたら true。 */
 function checkIdle() {
-  if (current?.role !== 'code') return false;
+  if (loggingOut || current?.role !== 'code') return false;
   if (generating) lastActivity = Date.now();
   if (Date.now() - lastActivity < current.idleMs) return false;
   logout().then(showInviteExpired);
@@ -421,7 +440,7 @@ for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'])
   document.addEventListener(type, noteActivity, { passive: true });
 document.addEventListener('visibilitychange', checkIdle);
 setInterval(() => {
-  if (checkIdle() || current?.role !== 'code') return;
+  if (checkIdle() || loggingOut || current?.role !== 'code') return;
   if (lastActivity > lastRenewal && Date.now() - lastRenewal > RENEW_MS)
     refreshAccount();
 }, CHECK_MS);

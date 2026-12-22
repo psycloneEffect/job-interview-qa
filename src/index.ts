@@ -119,6 +119,8 @@ async function handleApi(
       turnstileSiteKey: env.TURNSTILE_SITE_KEY,
       perUserLimit: Number(env.PER_USER_LIMIT),
       serviceEnd: serviceEndOf(env),
+      // INVITE_* を登録していない環境では、招待コードの入力欄を出さない
+      inviteEnabled: Boolean(env.INVITE_ACCOUNT),
     });
   }
 
