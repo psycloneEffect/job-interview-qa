@@ -54,8 +54,9 @@
       // 省略すると job-interview-qa-business になり、ダッシュボードの Worker 名と合わなくなる
       "name": "job-interview-qa",
       "account_id": "58835004bacb45774a58adf4a6f693be",
-      // 公開を決めるまで URL を出さない。公開するときは両方を true にする
-      "workers_dev": false,
+      // 公開中。閉じるときは false にする（ダッシュボードで無効にしても、次のデプロイでこの値に戻る）
+      "workers_dev": true,
+      // バージョンごとの URL は使わないので出さない
       "preview_urls": false,
       "kv_namespaces": [
         { "binding": "RATE_LIMIT", "id": "22a36d9658f54204aff5d715d94301c7" },

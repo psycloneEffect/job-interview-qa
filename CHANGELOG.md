@@ -17,7 +17,8 @@
 
 ### 追加（business 環境）
 
-- 同じ `main` を Cloudflare アカウント `psyclone-ai-business` にもデプロイできるよう、`wrangler.jsonc` に `env.business` を追加した（#41）。URL は未公開で、本番の設定と動作は変えていない
+- 同じ `main` を Cloudflare アカウント `psyclone-ai-business` にもデプロイできるよう、`wrangler.jsonc` に `env.business` を追加した（#41）。本番の設定と動作は変えていない
+- business 環境を <https://job-interview-qa.ai-job-seekers.workers.dev/> で公開し、デプロイしても URL が閉じないよう `env.business` の `workers_dev` を true にした（#41）
 
 ### 追加（提供終了）
 

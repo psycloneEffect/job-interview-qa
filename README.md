@@ -53,22 +53,22 @@ npm run dev
 - ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
 - 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
 
-### business 環境（準備中・未公開）
+### business 環境
 
-同じ `main` を、別の Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa` にも置けるようにしています。設定は `wrangler.jsonc` の `env.business` です。
+同じ `main` を、別の Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa` でも公開しています（<https://job-interview-qa.ai-job-seekers.workers.dev/>）。設定は `wrangler.jsonc` の `env.business` です。
 
 |                                | 本番（`psyclone-ai-product`） | business                                                  |
 | ------------------------------ | ----------------------------- | --------------------------------------------------------- |
 | Deploy command                 | `npx wrangler deploy`         | `npx wrangler deploy --env business`                      |
 | 使う設定                       | `wrangler.jsonc` の最上位     | `env.business`                                            |
-| URL                            | 公開中                        | 未公開（`workers_dev` と `preview_urls` が false）        |
+| URL                            | 公開中                        | 公開中（`workers_dev` が true）                           |
 | 提供終了の日時                 | 最上位の設定に従う            | なし（`SERVICE_END_AT` が空）                             |
 | 招待（コード・共有アカウント） | あり                          | なし（`INVITE_*` を登録しない。招待コードのタブも出ない） |
 
 - `kv_namespaces`・`vars`・`secrets` は最上位から引き継がれません。最上位に項目を足したら `env.business` にも書きます
 - 会員情報と利用回数は、アカウントごとに別の KV に保存します
 - 環境を指定しない `wrangler deploy` は「Multiple environments are defined」という警告を出しますが、最上位の設定で今までどおりデプロイします
-- 公開するときは `env.business` の `workers_dev` と `preview_urls` を true にする PR を出します。ダッシュボードで有効にしても、次のデプロイで無効に戻ります
+- URL を閉じるときは `env.business` の `workers_dev` を false にする PR を出します。急ぐときはダッシュボードで先に無効にできますが、`wrangler.jsonc` を直さないと次のデプロイで有効に戻ります
 
 ### Secret
 
