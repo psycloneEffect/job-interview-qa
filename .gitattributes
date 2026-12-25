@@ -1,0 +1,2 @@
+# 改行コードは OS や Git の設定によらず LF にそろえる
+* text=auto eol=lf

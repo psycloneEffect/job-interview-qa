@@ -1,6 +1,7 @@
 .idea/
 .vscode/
 .cursor/
+.claude/
 
 node_modules/
 dist/
