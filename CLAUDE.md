@@ -28,7 +28,7 @@
 ```
 src/              Worker（API）
 public/           フロントエンド
-public/vendor/    npm run vendor でコピーした外部ライブラリとフォント
+public/vendor/    外部ライブラリ（npm run vendor でコピー）とフォント（別途配置。README を参照）
 scripts/          手元で実行するスクリプト
 docs/             文書
 ```
