@@ -1,53 +1,75 @@
-# プロジェクト規約
+# Project conventions
 
-求人票から面接の想定問答を作る Web サービス（Cloudflare Workers + Claude API）。構成・設定値・運用手順は `README.md` を参照する。
-このファイルはカスタムサブエージェントにも読み込まれるため、全員が守ることだけを書く。
+A web service that generates likely interview questions and answers from a job posting (Cloudflare Workers + Claude API). See `README.md` for the architecture, configuration values and operating procedures.
+This file is also loaded into the custom subagents, so apart from "Delegating to subagents", which is for the main session, write only rules that everyone must follow.
 
-## 環境
+## Environment
 
-- Node.js 24 以上、npm 11 以上（`npm ci`）
-- ESM（`"type": "module"`）
-- `src/` は TypeScript で、Cloudflare Workers（`nodejs_compat`）上で動く。`public/` はビルドなしの素の HTML / JS で、ブラウザで動く
+- Node.js 24 or later, npm 11 or later (`npm ci`)
+- ESM (`"type": "module"`)
+- `src/` is TypeScript and runs on Cloudflare Workers (`nodejs_compat`). `public/` is plain HTML / JS with no build step and runs in the browser
 
-## コマンド
+## Commands
 
-| 用途                    | コマンド            |
-| ----------------------- | ------------------- |
-| Lint                    | `npm run lint`      |
-| 整形                    | `npm run format`    |
-| 型チェック              | `npm run typecheck` |
-| 上の 3 つをまとめて確認 | `npm run check`     |
-| ビルド確認              | `npm run build`     |
+| Purpose                | Command             |
+| ---------------------- | ------------------- |
+| Lint                   | `npm run lint`      |
+| Format                 | `npm run format`    |
+| Type check             | `npm run typecheck` |
+| Check all of the above | `npm run check`     |
+| Verify the build       | `npm run build`     |
 
-- コードを変更したら `npm run check` を通してから報告する。コミット前（Husky）と CI でも同じチェックが走る
-- **テストは未導入**（`test` スクリプトもテストフレームワークもない）。テストが必要なときは、導入するものを提案して止まり、勝手に追加しない
-- ESLint の対象は `.ts` と `.mjs`。`public/*.js` には Prettier しかかからないため、目視で確認する
+- After changing code, get `npm run check` passing before you report. The same checks run before each commit (Husky) and in CI
+- **There are no tests yet** (no `test` script and no test framework). When tests are needed, propose what to introduce and stop; don't add it on your own
+- ESLint covers only `.ts` and `.mjs`. `public/*.js` is checked only by Prettier, so review it by eye
 
-## 構成
+## Structure
 
 ```
-src/              Worker（API）
-public/           フロントエンド
-public/vendor/    npm run vendor でコピーした外部ライブラリとフォント
-scripts/          手元で実行するスクリプト
-docs/             文書
+src/              Worker (API)
+public/           Frontend
+public/vendor/    Third-party libraries (copied by npm run vendor) and fonts (placed separately; see the README)
+scripts/          Scripts run locally
+docs/             Documentation
 ```
 
-## コーディング
+## Delegating to subagents
 
-- 外部からの入力は `unknown` で受け取り、検証してから使う
-- 型だけの import は `import type`、型の定義は `type` を使う
-- `eslint-disable` や `@ts-ignore` で警告を黙らせない
-- 整形は Prettier に任せる
-- 画面の文言・コメント・文書は日本語で書く。利用者に見える変更は `CHANGELOG.md` の `[Unreleased]` に既存の書式で追記する
+This section is for the main session only. If you are running as a subagent, ignore it and do the task you were given yourself.
 
-## 禁止
+The subagents are defined in `.claude/agents/`. Delegate work that matches the table without waiting to be asked. Handle small jobs yourself, such as a question, a change of a few lines or a typo fix.
 
-- `npm run deploy` や `wrangler deploy`、KV・Secret の変更を、指示なしに実行しない。`main` への push も本番に自動デプロイされる
-- `.dev.vars`、`invite-codes/`、API キー、招待コードを読まない・コミットしない・出力に書かない
-- `public/vendor/` とロックファイルを手で編集しない
-- `wrangler.jsonc` の最上位に `kv_namespaces`・`vars`・`secrets` の項目を足したら、`env.business` への追加の要否も確認する（自動では引き継がれない）
+| Situation                                                               | Subagent      |
+| ----------------------------------------------------------------------- | ------------- |
+| Choosing a dependency, or checking a library's API or compatibility     | `librarian`   |
+| Implementing a feature whose spec or approach has been decided          | `implementer` |
+| Finding and fixing the cause of an error or unexpected behavior         | `debugger`    |
+| Reviewing a finished piece of implementation                            | `reviewer`    |
+| Updating the README, the CHANGELOG or doc comments once a change is set | `documenter`  |
+| Writing tests (only once a test framework is in place)                  | `test-author` |
+| Running the tests (only once a `test` script exists)                    | `test-runner` |
 
-## 頼まれていない変更をしない
+- Settle the spec before calling `implementer`. If a decision belongs to the user, ask first
+- The usual order for a feature is `implementer` → `reviewer` → `documenter`. Skip the steps that aren't needed
+- Subagents don't see the conversation. Include the goal, the relevant files, the decisions already made and what is out of scope in the prompt
+- Run subagents in parallel only when their work is independent. Never let two of them edit the same file at once
+- Check a subagent's report against the actual diff before relaying it. Decide which `reviewer` findings to act on, and don't widen the scope of the request to fix them
 
-依頼の範囲外のリファクタリング、整形、依存の追加はしない。必要だと思ったら、報告で提案する。
+## Coding
+
+- Accept external input as `unknown`, and validate it before use
+- Use `import type` for type-only imports, and `type` for type definitions
+- Don't silence warnings with `eslint-disable` or `@ts-ignore`
+- Leave formatting to Prettier
+- Write UI text, comments and documentation in Japanese (`CLAUDE.md` and `.claude/` are in English). Add user-visible changes under `[Unreleased]` in `CHANGELOG.md`, in the existing format
+
+## Prohibited
+
+- Don't run `npm run deploy` or `wrangler deploy`, or change KV or Secrets, unless instructed to. Pushing to `main` also deploys to production automatically
+- Don't read, commit or write to output `.dev.vars`, `invite-codes/`, API keys or invite codes
+- Don't edit `public/vendor/` or the lockfile by hand
+- When you add an entry to `kv_namespaces`, `vars` or `secrets` at the top level of `wrangler.jsonc`, also check whether it needs to be added to `env.business` (it isn't inherited automatically)
+
+## Don't make changes nobody asked for
+
+Don't refactor, reformat or add dependencies beyond the scope of the request. If you think something is needed, propose it in your report.
