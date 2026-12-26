@@ -68,7 +68,6 @@ The subagents are defined in `.claude/agents/`. Delegate work that matches the t
 - Don't run `npm run deploy` or `wrangler deploy`, or change KV or Secrets, unless instructed to. Pushing to `main` also deploys to production automatically
 - Don't read, commit or write to output `.dev.vars`, `invite-codes/`, API keys or invite codes
 - Don't edit `public/vendor/` or the lockfile by hand
-- When you add an entry to `kv_namespaces`, `vars` or `secrets` at the top level of `wrangler.jsonc`, also check whether it needs to be added to `env.business` (it isn't inherited automatically)
 
 ## Don't make changes nobody asked for
 

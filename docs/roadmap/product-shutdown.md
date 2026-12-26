@@ -1,6 +1,6 @@
 # product 環境の廃止ロードマップ
 
-> **状態: 予定**。2027 年 1 月 31 日 23:59（JST）で product 環境の提供を終了し、2 月 1 日から business 環境を実質的な本番とする。
+> **状態: 別リポジトリへ移管（2026-12-26）**。product 環境は `job-interview-qa-prototype` に切り分けた。以後の作業と更新は、そちらの同名の文書で管理する。この文書は記録として残す。
 
 - 対象: Cloudflare アカウント `psyclone-ai-product` の Worker `job-interview-qa`（`wrangler.jsonc` の最上位の設定）
 - 継続: Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa`（`wrangler.jsonc` の `env.business`、<https://job-interview-qa.ai-job-seekers.workers.dev/>）
@@ -10,6 +10,7 @@
 | 日付       | 内容 |
 | ---------- | ---- |
 | 2026-12-26 | 初版 |
+| 2026-12-26 | 移管 |
 
 ## 1. 決定事項
 

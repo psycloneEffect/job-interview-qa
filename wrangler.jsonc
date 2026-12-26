@@ -1,9 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "job-interview-qa",
+  // 本番の Cloudflare アカウント（psyclone-ai-business）
+  "account_id": "58835004bacb45774a58adf4a6f693be",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // 公開中。閉じるときは false にする（ダッシュボードで無効にしても、次のデプロイでこの値に戻る）
+  "workers_dev": true,
+  // バージョンごとの URL は使わないので出さない
+  "preview_urls": false,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -11,13 +17,13 @@
   },
   "kv_namespaces": [
     // 利用回数のカウンター（job-interview-qa-rate-limit）
-    { "binding": "RATE_LIMIT", "id": "8a91eec1099446769ea330999bee0591" },
+    { "binding": "RATE_LIMIT", "id": "22a36d9658f54204aff5d715d94301c7" },
     // 会員情報（job-interview-qa-users、user:<ユーザー名>）と招待コード（invite:<番号>）。回数制限のカウンターとは分けて保存する
-    { "binding": "USERS", "id": "932478a7039449aebb2f703451d4fbb2" },
+    { "binding": "USERS", "id": "47790772fe76444d9cf4f5e5dc4b92b4" },
   ],
   "vars": {
     // Turnstile のサイトキー（公開値）。ローカルでは .dev.vars でテスト用キーに上書きする
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAG1QSkXwlmDUcJ4B",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG7iX3VV9xSHns6B",
     "MODEL": "claude-sonnet-5-5",
     "EFFORT": "medium",
     "DAILY_LIMIT": "50",
@@ -27,11 +33,12 @@
     // 招待コードごとの 1 日の生成回数上限。共有の招待アカウントでは接続元（IP）ごとに同じ値を使う
     "INVITE_LIMIT": "5",
     // 提供を続ける最後の時刻（ISO 8601）。画面に終了のお知らせを出し、過ぎると登録・ログイン・生成を止める。
-    // 日時の表示もこの値から作る。空文字にすると終了の予定なし
-    "SERVICE_END_AT": "2027-01-31T23:59:59+09:00",
+    // 日時の表示もこの値から作る。空文字は終了の予定なし
+    "SERVICE_END_AT": "",
   },
   // Secret の値はここに書かない（wrangler secret put で登録する）。
   // 名前を列挙しておくと、未登録のまま deploy したときに wrangler が止め、wrangler types の型にも入る
+  // 招待ログインは使わないため INVITE_* は挙げない（未登録なら無効になる）
   "secrets": {
     "required": [
       "ANTHROPIC_API_KEY",
@@ -40,51 +47,8 @@
       "SESSION_SECRET",
       "ADMIN_ACCOUNT",
       "ADMIN_PASSWORD",
-      "INVITE_ACCOUNT",
-      "INVITE_PASSWORD",
     ],
   },
   "observability": { "enabled": true },
   "previews": {},
-  // ここより上が本番（psyclone-ai-product）の設定。`wrangler deploy` は常に上の設定だけを使う。
-  // business は同じコードを psyclone-ai-business へ置くための設定で、`wrangler deploy --env business` で使う。
-  // kv_namespaces・vars・secrets は環境へ引き継がれないため、上で項目を足したらこちらにも書く
-  "env": {
-    "business": {
-      // 省略すると job-interview-qa-business になり、ダッシュボードの Worker 名と合わなくなる
-      "name": "job-interview-qa",
-      "account_id": "58835004bacb45774a58adf4a6f693be",
-      // 公開中。閉じるときは false にする（ダッシュボードで無効にしても、次のデプロイでこの値に戻る）
-      "workers_dev": true,
-      // バージョンごとの URL は使わないので出さない
-      "preview_urls": false,
-      "kv_namespaces": [
-        { "binding": "RATE_LIMIT", "id": "22a36d9658f54204aff5d715d94301c7" },
-        { "binding": "USERS", "id": "47790772fe76444d9cf4f5e5dc4b92b4" },
-      ],
-      "vars": {
-        "TURNSTILE_SITE_KEY": "0x4AAAAAAG7iX3VV9xSHns6B",
-        "MODEL": "claude-sonnet-5-5",
-        "EFFORT": "medium",
-        "DAILY_LIMIT": "50",
-        "PER_USER_LIMIT": "3",
-        "PER_CLIENT_LIMIT": "10",
-        "REGISTRATIONS_PER_CLIENT": "3",
-        "INVITE_LIMIT": "5",
-        // 提供終了の日時は本番だけに設定する。空文字は終了の予定なし
-        "SERVICE_END_AT": "",
-      },
-      // 招待アカウントは本番だけで使う。INVITE_* が未登録なら招待ログインは無効になる
-      "secrets": {
-        "required": [
-          "ANTHROPIC_API_KEY",
-          "TURNSTILE_SECRET_KEY",
-          "CLIENT_ID_SALT",
-          "SESSION_SECRET",
-          "ADMIN_ACCOUNT",
-          "ADMIN_PASSWORD",
-        ],
-      },
-    },
-  },
 }

@@ -7,6 +7,3 @@ SESSION_SECRET=change-me-to-a-random-string-of-32-chars-or-more
 # 管理者ログイン（本番は wrangler secret put で登録）
 ADMIN_ACCOUNT=admin
 ADMIN_PASSWORD=change-me-to-a-long-random-password
-# 施設利用者向けの招待アカウント（本番は wrangler secret put で登録）
-INVITE_ACCOUNT=invite
-INVITE_PASSWORD=change-me-to-another-long-random-password
