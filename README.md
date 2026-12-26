@@ -1,6 +1,6 @@
 # job-interview-qa
 
-求人票（URL・テキスト・PDF）から、面接官の想定質問と応募者の逆質問を Markdown で作成する Web サービスの試作です。
+求人票（URL・テキスト・PDF）から、面接官の想定質問と応募者の逆質問を Markdown で作成する Web サービスです。
 Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/job-interview-qa/SKILL.md`）を移植しています。
 
 ## 構成
@@ -46,29 +46,17 @@ npm run dev
 
 ## デプロイ
 
-本番は Cloudflare Workers Builds（Git 連携）で自動デプロイします。
+本番は Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa` です（<https://job-interview-qa.ai-job-seekers.workers.dev/>）。Cloudflare Workers Builds（Git 連携）で自動デプロイします。
 
 - `main` に push（PR のマージを含む）すると、Workers Builds が `npx wrangler deploy` を実行して本番に反映します
 - ビルドの結果とログは、Cloudflare ダッシュボードの **Workers & Pages** → `job-interview-qa` → **Deployments**（ビルド履歴は **Settings** → **Builds**）で確認します。GitHub のコミットにもチェックとして表示されます
 - ビルド環境の npm は `package.json` の `packageManager` で固定しています（Workers Builds は `engines.npm` ではバージョンを選びません）
 - 緊急時は手元から `npm run deploy`（`wrangler deploy`）でもデプロイできますが、次に `main` へ push したときのビルドで上書きされます
+- URL を閉じるときは `wrangler.jsonc` の `workers_dev` を false にする PR を出します。急ぐときはダッシュボードで先に無効にできますが、`wrangler.jsonc` を直さないと次のデプロイで有効に戻ります
 
-### business 環境
+### 旧 product 環境
 
-同じ `main` を、別の Cloudflare アカウント `psyclone-ai-business` の Worker `job-interview-qa` でも公開しています（<https://job-interview-qa.ai-job-seekers.workers.dev/>）。設定は `wrangler.jsonc` の `env.business` です。
-
-|                                | 本番（`psyclone-ai-product`） | business                                                  |
-| ------------------------------ | ----------------------------- | --------------------------------------------------------- |
-| Deploy command                 | `npx wrangler deploy`         | `npx wrangler deploy --env business`                      |
-| 使う設定                       | `wrangler.jsonc` の最上位     | `env.business`                                            |
-| URL                            | 公開中                        | 公開中（`workers_dev` が true）                           |
-| 提供終了の日時                 | 最上位の設定に従う            | なし（`SERVICE_END_AT` が空）                             |
-| 招待（コード・共有アカウント） | あり                          | なし（`INVITE_*` を登録しない。招待コードのタブも出ない） |
-
-- `kv_namespaces`・`vars`・`secrets` は最上位から引き継がれません。最上位に項目を足したら `env.business` にも書きます
-- 会員情報と利用回数は、アカウントごとに別の KV に保存します
-- 環境を指定しない `wrangler deploy` は「Multiple environments are defined」という警告を出しますが、最上位の設定で今までどおりデプロイします
-- URL を閉じるときは `env.business` の `workers_dev` を false にする PR を出します。急ぐときはダッシュボードで先に無効にできますが、`wrangler.jsonc` を直さないと次のデプロイで有効に戻ります
+以前の本番（Cloudflare アカウント `psyclone-ai-product`）は、別リポジトリ `job-interview-qa-prototype` に切り分けました。設定・提供終了の手順・会員情報の削除は、そちらで管理します。会員情報と招待コードは引き継いでいません。
 
 ### Secret
 
@@ -81,8 +69,6 @@ npx wrangler secret put CLIENT_ID_SALT
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put ADMIN_ACCOUNT
 npx wrangler secret put ADMIN_PASSWORD
-npx wrangler secret put INVITE_ACCOUNT
-npx wrangler secret put INVITE_PASSWORD
 ```
 
 `wrangler.jsonc` の `secrets.required` に Secret の名前（値ではない）を列挙しています。未登録の Secret があると `wrangler deploy` が止まります。ローカルでは `.dev.vars` に同じ名前をすべて書いてください。
@@ -103,6 +89,8 @@ KV namespace は 2 つで、どちらも初回デプロイ時に wrangler が自
 Secret の `ADMIN_ACCOUNT` と `ADMIN_PASSWORD` を、ログイン画面のユーザー名とパスワードに入力するとログインできます。管理者は KV に保存せず、照合は HMAC で固定長にしたうえで時間一定で比較します。ユーザー名は大文字・小文字を区別しません。管理者と同じ名前の会員は登録できません。どちらかの Secret が空のときは管理者ログインは無効です。管理者はテスト用として生成回数が無制限で、全体・会員・接続元のどのカウンタにも数えません。管理者セッションは署名付き Cookie に管理者フラグを持ち、`ADMIN_ACCOUNT` を変えると以前の管理者セッションは会員扱いになります。
 
 ## 招待コード
+
+> 本番では使っていません（`INVITE_*` を登録していないため無効）。機能のコードは残しています。使うときは、Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` を登録し、`wrangler.jsonc` の `secrets.required` にも足します。
 
 1 人に 1 つ配るコード（`A01-` ＋ 6 文字）でログインします。同じ回線や共用 PC を使っても、回数はコードごとに数えます。
 
@@ -137,7 +125,7 @@ npx wrangler kv bulk put invite-codes/kv-A01-A20-<日時>.json --binding USERS -
 2. コードを作って登録し、配る
 3. 全員に行き渡ったら、共有アカウントを止める: `npx wrangler kv key put invite-shared off --binding USERS --remote`
 
-止めると、共有アカウントでログイン中の人もログアウトになり、招待コードでのログインを案内します。元に戻すには `npx wrangler kv key delete invite-shared --binding USERS --remote` を実行します。Secret の `INVITE_ACCOUNT` / `INVITE_PASSWORD` は `secrets.required` にあるため、消さずに残します。
+止めると、共有アカウントでログイン中の人もログアウトになり、招待コードでのログインを案内します。元に戻すには `npx wrangler kv key delete invite-shared --binding USERS --remote` を実行します。Secret の `INVITE_ACCOUNT` / `INVITE_PASSWORD` は、招待コードのタブの表示にも使うため、消さずに残します。
 
 ## 共有の招待アカウント（招待コードへ切り替えるまで）
 
@@ -151,25 +139,25 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 
 ## 設定値（`vars`）
 
-| 変数                       | 既定値                      | 内容                                                                    |
-| -------------------------- | --------------------------- | ----------------------------------------------------------------------- |
-| `MODEL`                    | `claude-sonnet-5-5`         | 使用モデル（Opus は過剰に書き込むため Sonnet を指定）                   |
-| `EFFORT`                   | `medium`                    | `output_config.effort`                                                  |
-| `DAILY_LIMIT`              | `50`                        | サービス全体の 1 日の生成回数上限（JST）                                |
-| `PER_USER_LIMIT`           | `3`                         | 会員ごとの 1 日の生成回数上限                                           |
-| `PER_CLIENT_LIMIT`         | `10`                        | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有）                 |
-| `INVITE_LIMIT`             | `5`                         | 招待コードごと（共有の招待アカウントは接続元ごと）の 1 日の生成回数上限 |
-| `REGISTRATIONS_PER_CLIENT` | `3`                         | 接続元ごとの 1 日の会員登録上限                                         |
-| `SERVICE_END_AT`           | `2027-01-31T23:59:59+09:00` | 提供を続ける最後の時刻（空なら終了の予定なし）                          |
+| 変数                       | 既定値              | 内容                                                                    |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------- |
+| `MODEL`                    | `claude-sonnet-5-5` | 使用モデル（Opus は過剰に書き込むため Sonnet を指定）                   |
+| `EFFORT`                   | `medium`            | `output_config.effort`                                                  |
+| `DAILY_LIMIT`              | `50`                | サービス全体の 1 日の生成回数上限（JST）                                |
+| `PER_USER_LIMIT`           | `3`                 | 会員ごとの 1 日の生成回数上限                                           |
+| `PER_CLIENT_LIMIT`         | `10`                | 接続元ごとの 1 日の生成回数上限（同じ回線の会員で共有）                 |
+| `INVITE_LIMIT`             | `5`                 | 招待コードごと（共有の招待アカウントは接続元ごと）の 1 日の生成回数上限 |
+| `REGISTRATIONS_PER_CLIENT` | `3`                 | 接続元ごとの 1 日の会員登録上限                                         |
+| `SERVICE_END_AT`           | 空                  | 提供を続ける最後の時刻（ISO 8601。空なら終了の予定なし）                |
 
 ## 提供終了
 
-2027 年 1 月 31 日 23:59（JST）で提供を終了します。日時は `wrangler.jsonc` の最上位の `SERVICE_END_AT` の 1 か所で管理し（business 環境は空のまま）、画面の表示もこの値から作ります。
+終了の予定はありません。終了するときは、`wrangler.jsonc` の `SERVICE_END_AT` に日時を設定します。画面の表示もこの値から作ります。
 
 - 期限まで: 画面の上部に「提供終了のお知らせ」を表示する
 - 期限を過ぎた後: `/api/register`・`/api/login`・`/api/generate` が 410 を返し、トップページは終了の案内だけになる。期限前に始まった生成は最後まで続ける。デプロイなどの操作は要らない
 - 延期や取りやめは、`SERVICE_END_AT` を書き換える（取りやめは空文字）PR で行う。日時として読めない値は「終了の予定なし」として扱い、ログにエラーを出す
-- 会員情報は、提供終了後 30 日以内に削除すると利用者に告知している。KV（`USERS`）の会員情報と Secret は自動では消えないため、削除は手作業で行う
+- 会員情報は、提供終了後 30 日以内に削除すると画面とプライバシーポリシーに書いている。KV（`USERS`）の会員情報と Secret は自動では消えないため、削除は手作業で行う
 
 ## 既知の制約
 

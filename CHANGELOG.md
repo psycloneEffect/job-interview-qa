@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 変更（本番環境）
+
+- 本番を Cloudflare アカウント `psyclone-ai-business` に切り替えた。`wrangler.jsonc` の最上位を business の設定にし、`env.business` と `npm run build:business` をなくした。URL は <https://job-interview-qa.ai-job-seekers.workers.dev/>
+- これまでの本番（`psyclone-ai-product`）は、別リポジトリ `job-interview-qa-prototype` に切り分けた。会員情報と招待コードは引き継がない
+
 ### 追加（招待コード）
 
 - 1 人に 1 つ配る招待コードでログインできるようにした。回数はコードごとに 1 日 5 回（`INVITE_LIMIT`）で数え、同じ回線や共用 PC を使うほかの人の回数は減らない。サービス全体の上限には数える
