@@ -1,0 +1,27 @@
+name: 機能の要望・改善
+description: 新しい機能や、今の機能の改善を提案する
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **この Issue は誰でも読めます。** 個人情報や、入力した求人票・経歴は書かないでください。
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 目的
+      description: 何に困っていて、何ができるようになるとよいか。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 対応案
+      description: 考えている方法があれば書いてください。
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      description: 開発者向けの項目です。分からなければ空欄で構いません。
+      placeholder: |
+        - [ ]

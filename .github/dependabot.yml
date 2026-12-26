@@ -1,0 +1,35 @@
+# 依存の更新 PR を作る。main へのマージで本番に自動デプロイされるため、自動マージはしない
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      time: '09:00'
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: chore
+    groups:
+      # public/vendor/ にコピーして配信するもの。マージする前に npm run vendor の結果を PR に加える
+      vendor:
+        patterns: [docx, dompurify, marked, pdfmake]
+      # メジャー更新は 1 つずつ別の PR にする
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Node.js 24 の型に合わせる
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: '09:00'
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns: ['*']
