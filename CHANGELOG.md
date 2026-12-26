@@ -34,6 +34,7 @@
 
 - ウェルビーへの移管ロードマップ `docs/roadmap/welbe-transfer.md` を追加した（#38）
 - 移管ロードマップを「中止」とした（文書は記録として残す）
+- product 環境の廃止ロードマップ `docs/roadmap/product-shutdown.md` を追加した
 
 ### 追加（利用規約・プライバシーポリシー）
 
