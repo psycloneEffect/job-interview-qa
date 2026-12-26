@@ -152,6 +152,13 @@ export async function generate(
       next = await handleStop(message, messages, send);
     }
 
+    // 再開の上限に達しても終わらなかった
+    if (next) {
+      await send('error', {
+        message: '処理が長くなりすぎたため、途中で止まりました。',
+      });
+    }
+
     await send('done', {});
   } catch (err) {
     await send('error', { message: errorMessage(err) }).catch(() => null);

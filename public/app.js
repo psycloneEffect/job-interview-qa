@@ -41,6 +41,8 @@ const TOOL_LABELS = {
   web_fetch: '求人ページを読み込み中…',
   web_search: '会社の公開情報を検索中…',
 };
+const INTERRUPTED =
+  '途中で止まりました。最後まで作成できていません。通信環境を確認して、もう一度お試しください。';
 let markdown = '';
 let dateStr = '';
 /** ログイン画面のタブ: 'login' | 'register' | 'invite' */
@@ -506,9 +508,14 @@ form.addEventListener('submit', async (e) => {
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
     let failed = false;
+    // done か error を受け取ったか。どちらも無いまま通信が終わったら、途中で切れている
+    let ended = false;
     let pendingRender = false;
     for (;;) {
-      const { value, done } = await reader.read();
+      const { value, done } = await reader.read().catch((err) => {
+        if (controller.signal.aborted) throw err;
+        return { done: true };
+      });
       if (done) break;
       buffer += value;
       let idx;
@@ -532,14 +539,18 @@ form.addEventListener('submit', async (e) => {
             }
           } else if (event === 'error') {
             failed = true;
+            ended = true;
             setBusy(false);
             setStatus(data.message, true);
+          } else if (event === 'done') {
+            ended = true;
           }
         });
       }
     }
     render();
-    if (!failed) setStatus('完了しました。');
+    if (!ended) setStatus(INTERRUPTED, true);
+    else if (!failed) setStatus('完了しました。');
     setExportEnabled(markdown !== '');
   } catch (err) {
     // ログアウトで止めたときは、消した画面に何も出さない
