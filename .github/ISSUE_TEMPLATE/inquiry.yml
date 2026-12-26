@@ -1,0 +1,33 @@
+name: 問い合わせ
+description: 使い方の質問、会員情報の開示・訂正・削除（退会）の希望など
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **この Issue は誰でも読めます。** パスワード、招待コード、氏名、連絡先、入力した求人票や経歴は書かないでください。
+
+        会員情報の開示・訂正・削除（退会）を希望する場合は、ユーザー名を添えてください。本人であることを確認したうえで対応します。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 種類
+      options:
+        - 使い方の質問
+        - 会員情報の開示・訂正・削除（退会）
+        - その他
+    validations:
+      required: true
+  - type: textarea
+    id: body
+    attributes:
+      label: 内容
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 確認
+      options:
+        - label: パスワード、招待コード、氏名、連絡先、入力した求人票や経歴を書いていない
+          required: true
