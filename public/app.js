@@ -100,6 +100,11 @@ function setStatus(text, isError = false) {
   statusEl.classList.toggle('error', isError);
 }
 
+/** 生成中のホイールを出す・止める。見た目は style.css の #result[aria-busy='true'] で決める。 */
+function setBusy(busy) {
+  result.setAttribute('aria-busy', String(busy));
+}
+
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
 }
@@ -479,6 +484,7 @@ form.addEventListener('submit', async (e) => {
   generating = controller;
   setExportEnabled(false);
   setStatus('準備中…');
+  setBusy(true);
 
   try {
     const res = await fetch('/api/generate', {
@@ -526,6 +532,7 @@ form.addEventListener('submit', async (e) => {
             }
           } else if (event === 'error') {
             failed = true;
+            setBusy(false);
             setStatus(data.message, true);
           }
         });
@@ -538,6 +545,8 @@ form.addEventListener('submit', async (e) => {
     // ログアウトで止めたときは、消した画面に何も出さない
     if (!controller.signal.aborted) setStatus(err.message, true);
   } finally {
+    // 完了・エラー・接続切れ・ログアウトのどれで終わっても、ここで必ず止める
+    setBusy(false);
     generating = null;
     submit.disabled = false;
     resetWidget('generate');
