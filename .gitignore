@@ -1,5 +1,8 @@
 .idea/
 .cursor/
+.claude/settings.local.json
+.claude/agent-memory/
+.claude/agent-memory-local/
 .vscode/
 
 node_modules/
