@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { buildUserText, SYSTEM_PROMPT } from './prompt.js';
+import { addUsage, newUsageRecord, saveUsage } from './usage.js';
 import type { Env } from './env.js';
+import type { UsageRecord } from './usage.js';
 import type { GenerateInput } from './validate.js';
 import type {
   BetaContentBlockParam,
@@ -44,6 +46,7 @@ async function streamOnce(
   env: Env,
   messages: BetaMessageParam[],
   send: Send,
+  usage: UsageRecord,
 ): Promise<BetaMessage> {
   const stream = client.beta.messages.stream({
     model: env.MODEL,
@@ -58,21 +61,33 @@ async function streamOnce(
     ],
     messages,
   });
-  for await (const event of stream) {
-    if (
-      event.type === 'content_block_start' &&
-      event.content_block.type === 'server_tool_use'
-    ) {
-      await send('status', { tool: event.content_block.name });
-    } else if (
-      event.type === 'content_block_delta' &&
-      event.delta.type === 'text_delta'
-    ) {
-      await send('delta', { text: event.delta.text });
+  try {
+    for await (const event of stream) {
+      if (
+        event.type === 'content_block_start' &&
+        event.content_block.type === 'server_tool_use'
+      ) {
+        await send('status', { tool: event.content_block.name });
+      } else if (
+        event.type === 'content_block_delta' &&
+        event.delta.type === 'text_delta'
+      ) {
+        await send('delta', { text: event.delta.text });
+      }
     }
+  } catch (err) {
+    // 通信の中断や API のエラーで止まっても、そこまでに分かった使用量は残す
+    if (stream.currentMessage) {
+      addUsage(usage, stream.currentMessage);
+    }
+
+    throw err;
   }
 
-  return stream.finalMessage();
+  const message = await stream.finalMessage();
+  addUsage(usage, message);
+
+  return message;
 }
 
 /** 終了理由ごとの扱い。続けるなら true。 */
@@ -144,18 +159,22 @@ export async function generate(
     { role: 'user', content: buildContent(input, meta.today) },
   ];
 
+  const usage = newUsageRecord();
+
   try {
     await send('meta', { date: meta.today, remaining: meta.remaining });
     let next = true;
     for (let i = 0; next && i <= MAX_CONTINUATIONS; i++) {
-      const message = await streamOnce(client, env, messages, send);
+      const message = await streamOnce(client, env, messages, send, usage);
       next = await handleStop(message, messages, send);
     }
 
+    usage.complete = true;
     await send('done', {});
   } catch (err) {
     await send('error', { message: errorMessage(err) }).catch(() => null);
   } finally {
     await writer.close().catch(() => null);
+    await saveUsage(env.RATE_LIMIT, meta.today, usage);
   }
 }

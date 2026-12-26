@@ -23,6 +23,7 @@ Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/j
 | `src/prompt.ts`                           | スキルを移植したシステムプロンプトとユーザーメッセージ組み立て             |
 | `src/env.ts` `src/http.ts`                | 環境変数の型、HTTP の共通処理                                              |
 | `src/ratelimit.ts`                        | KV による回数制限、接続元 IP の HMAC 匿名化                                |
+| `src/usage.ts`                            | 生成ごとの Claude API の使用量を KV に記録                                 |
 | `src/service-end.ts`                      | 提供終了日時の判定と、終了後の受付停止                                     |
 | `src/turnstile.ts`                        | Turnstile のサーバー側検証                                                 |
 | `public/`                                 | フロントエンド（素の HTML / JS、Markdown 表示は marked + DOMPurify）       |
@@ -161,6 +162,24 @@ Secret の `INVITE_ACCOUNT` と `INVITE_PASSWORD` でログインできる共有
 | `INVITE_LIMIT`             | `5`                         | 招待コードごと（共有の招待アカウントは接続元ごと）の 1 日の生成回数上限 |
 | `REGISTRATIONS_PER_CLIENT` | `3`                         | 接続元ごとの 1 日の会員登録上限                                         |
 | `SERVICE_END_AT`           | `2027-01-31T23:59:59+09:00` | 提供を続ける最後の時刻（空なら終了の予定なし）                          |
+
+## 使用量の確認
+
+生成 1 回ごとに、Claude API の使用量を KV（`RATE_LIMIT`）へ記録します。保存期間は 180 日です。入力内容、生成結果、ユーザー名、接続元は記録しません。管理者の生成も含みます。
+
+```sh
+# 2027 年 1 月分（日付は JST）。日ごとに見るときは usage:20270115 のように指定する
+npx wrangler kv key list --binding RATE_LIMIT --remote --prefix "usage:202701"
+```
+
+各キーの `metadata` の内容は次のとおりです。
+
+- `models`: モデルごとのトークン数（`input`・`output`・`cacheRead`・`cacheWrite`）。フォールバックで動いた別モデルの分も分けて入る
+- `webSearches`: Web 検索の回数（トークンとは別に課金される）
+- `calls`: API の呼び出し回数
+- `complete`: `false` は、中断やエラーで途中までしか分からなかった記録。実際の使用量はこれより多いことがある
+
+費用は、トークン数と検索回数に [Claude の料金](https://platform.claude.com/docs/en/about-claude/pricing)を掛けて見積もります。請求額の正確な値は Anthropic Console で確認してください。
 
 ## 提供終了
 
