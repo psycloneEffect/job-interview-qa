@@ -621,6 +621,52 @@ button.link:hover:not([disabled]) {
   font-size: 0.9rem;
   color: var(--muted);
 }
+.toolbar #status.error {
+  color: var(--error);
+}
+/* 生成中のホイール。状況の文言の横と、結果が長くなっても見えるよう文末に出す */
+#result[aria-busy='true'] #status::before,
+#result[aria-busy='true'] #output:not(:empty)::after {
+  content: '';
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+#result[aria-busy='true'] #status::before {
+  margin-right: 0.5em;
+  vertical-align: -0.25em;
+}
+#result[aria-busy='true'] #output:not(:empty)::after {
+  display: block;
+  margin-top: 1rem;
+}
+/* 狭い画面では、ホイールと文言がボタンに押されて折り返さないよう 1 行使う */
+@media (width <= 560px) {
+  .toolbar #status {
+    flex-basis: 100%;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* 動きを減らす設定では、回さずにゆっくり明滅させる */
+@media (prefers-reduced-motion: reduce) {
+  #result[aria-busy='true'] #status::before,
+  #result[aria-busy='true'] #output:not(:empty)::after {
+    animation: pulse 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+  }
+}
 .toolbar button {
   border-radius: 999px;
   background: transparent;
