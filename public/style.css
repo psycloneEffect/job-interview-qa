@@ -621,6 +621,9 @@ button.link:hover:not([disabled]) {
   font-size: 0.9rem;
   color: var(--muted);
 }
+.toolbar #status.error {
+  color: var(--error);
+}
 /* 生成中のホイール。状況の文言の横と、結果が長くなっても見えるよう文末に出す */
 #result[aria-busy='true'] #status::before,
 #result[aria-busy='true'] #output:not(:empty)::after {
