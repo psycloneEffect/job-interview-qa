@@ -44,7 +44,7 @@
     "marked": "^18.4.2",
     "pdfmake": "^0.3.16",
     "prettier": "^3.9.6",
-    "typescript": "~6.0.3",
+    "typescript": "~7.1.2",
     "typescript-eslint": "^8.72.0",
     "wrangler": "^4.176.0"
   },
