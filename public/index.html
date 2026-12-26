@@ -170,27 +170,44 @@
         <p id="username-hint" class="hint" hidden>
           半角英数字・_・- の 3〜32 文字（大文字は小文字として扱います）
         </p>
-        <label id="password-label"
-          >パスワード（8 文字以上）
-          <input
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-            minlength="8"
-            maxlength="128"
-          />
-        </label>
-        <label id="confirm-label" hidden
-          >パスワード（確認）
-          <input
-            name="confirm"
-            type="password"
-            autocomplete="new-password"
-            minlength="8"
-            maxlength="128"
-          />
-        </label>
+        <div id="password-fields"></div>
+        <!-- ログインと会員登録で同じパスワード欄を使い回すと、パスワードマネージャーが欄の役割を取り違える。タブごとに差し替える -->
+        <template id="login-passwords">
+          <label
+            >パスワード（8 文字以上）
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="128"
+            />
+          </label>
+        </template>
+        <template id="register-passwords">
+          <label
+            >パスワード（8 文字以上）
+            <input
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              maxlength="128"
+            />
+          </label>
+          <label
+            >パスワード（確認）
+            <input
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              maxlength="128"
+            />
+          </label>
+        </template>
         <label id="consent-label" class="consent" hidden>
           <input type="checkbox" name="consent" />
           <span
