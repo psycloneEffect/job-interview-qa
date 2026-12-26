@@ -20,17 +20,14 @@ const tabInvite = document.getElementById('tab-invite');
 const registerOnly = [
   document.getElementById('register-note'),
   document.getElementById('username-hint'),
-  document.getElementById('confirm-label'),
   document.getElementById('consent-label'),
 ];
 const inviteOnly = [
   document.getElementById('invite-note'),
   document.getElementById('invite-label'),
 ];
-const passwordOnly = [
-  document.getElementById('username-label'),
-  document.getElementById('password-label'),
-];
+const usernameLabel = document.getElementById('username-label');
+const passwordFields = document.getElementById('password-fields');
 const turnstileAuth = document.getElementById('turnstile-auth');
 const authError = document.getElementById('auth-error');
 const account = document.getElementById('account');
@@ -51,7 +48,6 @@ let current = null;
 let generating = null;
 const AUTH_RULES = [
   [authForm.username, { minlength: '3', pattern: '[A-Za-z0-9_\\-]+' }],
-  [authForm.password, { minlength: '8' }],
 ];
 
 // Turnstile は会員登録用と生成用の 2 つのウィジェットを、それぞれのフォームの中に置く
@@ -292,6 +288,20 @@ function accountLabel(me) {
   return `${me.username} さん（本日の残り ${me.remaining} 回）`;
 }
 
+/**
+ * パスワード欄をタブに合ったものに差し替える。
+ * Chrome は一度「新しいパスワード」と判断した欄を覚え続け、属性を変えても自動生成の候補を出す。
+ * そのため欄を使い回さず、確認欄は会員登録のときだけ DOM に置く。
+ */
+function showPasswordFields(mode) {
+  if (passwordFields.dataset.mode === mode) return;
+  passwordFields.dataset.mode = mode;
+  const template = document.getElementById(`${mode}-passwords`);
+  passwordFields.replaceChildren(
+    ...(template ? [template.content.cloneNode(true)] : []),
+  );
+}
+
 function setAuthMode(mode) {
   authMode = mode;
   const register = mode === 'register';
@@ -301,17 +311,13 @@ function setAuthMode(mode) {
   tabInvite.setAttribute('aria-selected', String(invite));
   for (const el of registerOnly) el.hidden = !register;
   for (const el of inviteOnly) el.hidden = !invite;
-  for (const el of passwordOnly) el.hidden = invite;
+  usernameLabel.hidden = invite;
+  showPasswordFields(mode);
   turnstileAuth.hidden = mode === 'login';
   authForm.username.required = !invite;
-  authForm.password.required = !invite;
   authForm.inviteCode.required = invite;
-  authForm.confirm.required = register;
   authForm.consent.required = register;
   authSubmit.textContent = register ? '登録してログイン' : 'ログイン';
-  authForm.password.autocomplete = register
-    ? 'new-password'
-    : 'current-password';
   // 入力規則は会員登録のときだけ課す（管理者アカウントは会員名の規則に合わないことがある）
   for (const [input, attrs] of AUTH_RULES) {
     for (const [name, value] of Object.entries(attrs)) {
