@@ -1,7 +1,5 @@
 .idea/
 .cursor/
-.claude/*
-!.claude/agents/
 .vscode/
 
 node_modules/
