@@ -13,6 +13,8 @@ export async function verifyTurnstile(
   ip: string,
 ): Promise<boolean> {
   if (!token) {
+    console.warn('turnstile token missing');
+
     return false;
   }
 
@@ -29,14 +31,13 @@ export async function verifyTurnstile(
     return false;
   }
 
-  if (!res.ok) {
+  // シークレットキーの誤りなどは 2xx 以外で返ることがあるため、状態に関係なく理由を読んで残す
+  const data = await res.json<SiteverifyResponse>().catch(() => null);
+  if (!res.ok || !data?.success) {
+    console.warn('turnstile failed', res.status, data?.['error-codes']);
+
     return false;
   }
 
-  const data = await res.json<SiteverifyResponse>();
-  if (!data.success) {
-    console.warn('turnstile failed', data['error-codes']);
-  }
-
-  return data.success;
+  return true;
 }
