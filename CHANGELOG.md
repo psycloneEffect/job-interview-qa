@@ -4,20 +4,6 @@
 
 ## [Unreleased]
 
-### 追加（使用量の記録）
-
-- 生成 1 回ごとの Claude API の使用量（モデル別のトークン数、Web 検索の回数）を KV に 180 日間記録するようにした。維持費の見積もりに使う。入力内容、生成結果、ユーザー名、接続元は記録しない
-
-### 変更（本番環境）
-
-- 本番を Cloudflare アカウント `psyclone-ai-business` に切り替えた。`wrangler.jsonc` の最上位を business の設定にし、`env.business` と `npm run build:business` をなくした。URL は <https://job-interview-qa.ai-job-seekers.workers.dev/>
-- これまでの本番（`psyclone-ai-product`）は、別リポジトリ `job-interview-qa-prototype` に切り分けた。会員情報と招待コードは引き継がない
-
-### 追加（GitHub の設定）
-
-- 不具合の報告・機能の要望・問い合わせの Issue フォームを追加した。公開の場であることと、個人情報や入力内容を書かないことを各フォームに示す
-- 脆弱性の報告方法（`.github/SECURITY.md`）、PR のテンプレート、依存の更新 PR を月 1 回作る Dependabot の設定を追加した
-
 ## [0.5.0] - 2026-12-26
 
 ### 追加（招待コード）
