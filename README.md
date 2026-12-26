@@ -3,6 +3,8 @@
 求人票（URL・テキスト・PDF）から、面接官の想定質問と応募者の逆質問を Markdown で作成する Web サービスの試作です。
 Claude スキル `job-interview-qa`（psycloneEffect/claude-skills の `skills/job-interview-qa/SKILL.md`）を移植しています。
 
+開発者・運用者向けの設計、API 仕様、意思決定の記録は [docs/README.md](docs/README.md) を参照してください。
+
 ## 構成
 
 - Cloudflare Workers（Static Assets で `public/` を配信、`/api/*` は Worker が処理）
